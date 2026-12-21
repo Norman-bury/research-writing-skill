@@ -13,12 +13,13 @@ import sys
 from collections import Counter
 
 ALL = [
-    "half", "citeorder", "opener", "trans", "empty", "b2", "tail", "fakeverb", "slang",
+    "half", "citeorder", "cjkspace", "opener", "trans", "empty", "b2", "tail", "fakeverb", "slang",
     "bold", "bullet", "punct", "breath", "monotone", "numbers", "w08", "w09", "cite", "entell",
 ]
 CN = {
     "half": "中文夹半角标点",
     "citeorder": "引文顺序断裂",
+    "cjkspace": "中英/中数夹空格",
     "opener": "在…方面/层面起手",
     "trans": "机械过渡词",
     "empty": "空壳强调句",
@@ -37,13 +38,14 @@ CN = {
     "cite": "引文归因/体例待核",
     "entell": "英文AI-tell聚簇",
 }
-SINGLE = {"opener", "trans", "empty", "b2", "tail", "w08", "w09", "cite"}
+SINGLE = {"cjkspace", "opener", "trans", "empty", "b2", "tail", "w08", "w09", "cite"}
 CLUSTER = {"fakeverb", "slang", "bold", "punct", "breath", "monotone", "entell"}
 NUMERIC_STYLES = {"gbt7714_numeric", "ieee_numeric"}
 AUTHOR_YEAR_STYLES = {"apa7", "author_year", "mla9"}
 ALL_STYLES = ["gbt7714_numeric", "ieee_numeric", "apa7", "mla9", "chicago18", "author_year", "footnote"]
 
 RE_HALF = re.compile(r"([一-鿿）》」』】])\s*([,;:])\s*([一-鿿（《「『【])")
+RE_CJKSPACE = re.compile(r"(?:[一-鿿][ \t]+[A-Za-z0-9]|[A-Za-z0-9][ \t]+[一-鿿])")
 RE_OPENER = re.compile(r"^(?:在[^，。；]{2,22}(?:方面|层面|角度|维度)|围绕[^，。；]{2,22}方面)[，,]")
 RE_TRANS = re.compile(r"(?:^|[。；！？]\s*)(首先|其次|再次|最后|此外|另外|综上所述|总而言之|由此可见)[，,]")
 RE_EMPTY = re.compile(r"(值得注意的是|需要指出的是|必须强调的是|显而易见|不难发现|毋庸置疑|众所周知)")
@@ -135,6 +137,20 @@ def strip_math_and_code(line):
     return s
 
 
+def mask_for_cjkspace(line):
+    """屏蔽公式、行内代码、链接、URL、引文键及列表前缀，不人为注入空格，仅检测正文真实的中英/中数间空格。"""
+    s = re.sub(r"^\s*(?:[-*+]\s+|[0-9]+[\.、]\s+)", "", line)
+    s = re.sub(r"\$[^$\n]+\$", "§", s)
+    s = re.sub(r"`[^`\n]+`", "§", s)
+    s = re.sub(r"!\[[^\]]*\]\([^)]+\)", "§", s)
+    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
+    s = re.sub(r"https?://\S+", "§", s)
+    s = re.sub(r"\\cite[a-z]*\*?(?:\[[^\]]*\])?\{[^}]+\}", "§", s)
+    s = re.sub(r"\[@[A-Za-z0-9_\-]+\]", "§", s)
+    s = re.sub(r"\[\d{1,3}(?:\s*[-–,]\s*\d{1,3})*\]", "§", s)
+    return s
+
+
 def strip_protected(line):
     s = strip_math_and_code(line)
     s = re.sub(r"\\cite[a-z]*\*?(?:\[[^\]]*\])?\{[^}]+\}", " CITE ", s)
@@ -190,6 +206,8 @@ def line_hits(clean, masked_for_cite, raw_line, lang, citation_style):
     if lang == "zh":
         for m in RE_HALF.finditer(clean):
             add("half", m.group(0))
+        for m in RE_CJKSPACE.finditer(mask_for_cjkspace(raw_line)):
+            add("cjkspace", m.group(0))
         for rx, k in (
             (RE_OPENER, "opener"),
             (RE_TRANS, "trans"),
@@ -357,12 +375,12 @@ def resolve_fail_set(profile, lang, fail_on_arg):
     if fail_on_arg is not None:
         return {x.strip() for x in fail_on_arg.split(",") if x.strip()}
     if profile == "strict":
-        base = {"half", "citeorder", "opener", "trans", "empty", "b2", "tail", "w08", "w09", "cite"}
+        base = {"half", "citeorder", "cjkspace", "opener", "trans", "empty", "b2", "tail", "w08", "w09", "cite"}
         if lang == "en":
             base.add("entell")
         return base
-    # light: 仅硬拦客观事故
-    return {"half", "citeorder"}
+    # light: 仅硬拦客观格式事故（半角标点、引文顺序、中文正文夹盘古空格）
+    return {"half", "citeorder", "cjkspace"}
 
 
 def main():

@@ -36,7 +36,7 @@ class TestThesisScan(unittest.TestCase):
     def test_bug1_math_vector_not_misflagged_as_citeorder(self):
         f = self.write(
             "math_vec.md",
-            "模型在编码端设定多尺度下采样步长 $r=[4,4,2,2]$ 与隐藏维度 $d=128$，测试集准确率达 92.4%。\n",
+            "模型在编码端设定多尺度下采样步长$r=[4,4,2,2]$与隐藏维度$d=128$，测试集准确率达92.4%。\n",
         )
         r = run_py("thesis_scan.py", f, "--lang", "zh", "--citation-style", "gbt7714_numeric")
         self.assertEqual(r.returncode, 0, r.stdout)
@@ -140,15 +140,35 @@ class TestThesisScan(unittest.TestCase):
         self.assertIn("空壳强调句·硬闸", r_strict.stdout)
 
     def test_footnote_style_skips_numeric_citeorder(self):
-        f = self.write("law_fn.md", "依据《民法典》第 1165 条，过错责任原则要求行为人主观上存在过错[4]。\n")
+        f = self.write("law_fn.md", "依据《民法典》第1165条，过错责任原则要求行为人主观上存在过错[4]。\n")
         r = run_py("thesis_scan.py", f, "--lang", "zh", "--citation-style", "footnote", "--profile", "light")
         self.assertEqual(r.returncode, 0, r.stdout)
 
     def test_significance_with_inline_latex_p_value_not_flagged(self):
-        f = self.write("sig_p.md", "回归系数为 0.061（$p < 0.01$），方向与统计显著性保持不变。\n")
+        f = self.write("sig_p.md", "回归系数为0.061（$p < 0.01$），方向与统计显著性保持不变。\n")
         r = run_py("thesis_scan.py", f, "--lang", "zh", "--citation-style", "author_year", "--profile", "light")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("(clean)", r.stdout)
+
+    def test_cjkspace_hard_gate_catches_cjk_english_and_cjk_digit(self):
+        f_en = self.write("sp_en.md", "本文采用 Transformer 模型提取局部周期特征。\n")
+        r_en = run_py("thesis_scan.py", f_en, "--lang", "zh", "--profile", "light")
+        self.assertEqual(r_en.returncode, 1)
+        self.assertIn("中英/中数夹空格·硬闸", r_en.stdout)
+
+        f_num = self.write("sp_num.md", "测试集包含 1200 条独立观测记录，召回率达 92.4%。\n")
+        r_num = run_py("thesis_scan.py", f_num, "--lang", "zh", "--profile", "light")
+        self.assertEqual(r_num.returncode, 1)
+        self.assertIn("中英/中数夹空格·硬闸", r_num.stdout)
+
+    def test_cjkspace_passes_clean_tight_zh_and_ignores_math_and_code(self):
+        f_ok = self.write(
+            "sp_ok.md",
+            "本文采用Transformer模型在15 min尺度下测试1200条样本，隐藏维度为$d=128$，配置见`config.yaml`。\n",
+        )
+        r_ok = run_py("thesis_scan.py", f_ok, "--lang", "zh", "--profile", "strict")
+        self.assertEqual(r_ok.returncode, 0, r_ok.stdout)
+        self.assertIn("(clean)", r_ok.stdout)
 
     def test_medical_uppercase_P_value_recognized(self):
         f = self.write("med_p.md", "暴露组较对照组风险显著升高（OR=1.84，P=0.016）。\n")

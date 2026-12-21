@@ -11,7 +11,7 @@
 - **英文轨道补齐与人文社科指南并入**：建立 `tracks/zh/` 与 `tracks/en/`（含 8 份分节写作指南、APA 7 / MLA 9 / Chicago 18 及新增 `ieee-numeric-format-guide.md` 覆盖 IEEE/Springer/Nature/ACM 顺序数字引文）；并入 `disciplines/hss-guides/` 6 份中文社科/人文指南，彻底解耦第三方平台依赖。
 - **两档门禁开关（`strict` / `light`）**：面向旗舰模型提供 `light` 档（保留 `.paper/` 四张防遗忘/风格卡与客观硬底线脚本，免除过程填表税），面向轻量模型保留 `strict` 档完整准备/任务包/蓝图/审校/能力审计强门禁。
 - **知识库接地与防遗忘技能（`skills/kb-grounding/SKILL.md`）**：统一项目状态至 `<PROJECT>/.paper/`，定义四桶资产盘点、`T1/T2/T3/T0` 信任分层、多版本冲突裁决、L0–L2 三层防遗忘卡（`core-facts.md` / `kb-index.md` / `chapter-memory.md`）以及从用户知识库提取写作风格锚点（`voice-profile.md` + 事实隔离条款）；配套 `scripts/kb_init.py` 一键扫描初始化。
-- **融合去 AI 味技能（`skills/academic-deai/SKILL.md`）**：融合中英双轨风险分级、三档编辑（`不改` / `仅微调` / `安全重写` + 混合风险段外层重写/内嵌锁定）、三档论断控制（含百分点歧义与无检验“显著”分轨处置）、`voice-profile` 语体校准与三栏互斥透明残留报告；同时支持 `quick` 单段快车道与 `project` 正文零污染写回（审计追加 `.paper/deai-audit.md`）。
+- **融合去 AI 味技能（`skills/academic-deai/SKILL.md`）**：融合中英双轨风险分级、三档编辑（`不改` / `仅微调` / `安全重写` + 混合风险段外层重写/内嵌锁定）、三档论断控制（含百分点歧义与无检验“显著”分轨处置）、中文禁用中英/中数盘古空格硬闸（`cjkspace`）、`voice-profile` 语体校准与三栏互斥透明残留报告；同时支持 `quick` 单段快车道与 `project` 正文零污染写回（审计追加 `.paper/deai-audit.md`）。
 - **自动化验证体系**：新增 `scripts/verify_literature.py`（支持 `--offline` 结构校验降级）与 `tests/test_scripts.py`（34 项纯标准库单元测试）；`scripts/check_integrity.py` 新增零个人数据泄露、零正文版本冗余、零第三方耦合与零断链四重断言。
 
 ### 变更与清理
