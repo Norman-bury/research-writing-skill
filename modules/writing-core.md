@@ -1,4 +1,6 @@
-# 核心写作规范模块
+# 核心写作规范模块（遗留兼容层）
+
+> **v4 起以 `skills/writing-core/SKILL.md` 与 `references/craft/` 为准**；本模块仅作旧调用兼容，规则冲突时以新版为准。
 
 本模块用于控制论文写作质量，重点是去AI化表达与可提交的Markdown排版。
 

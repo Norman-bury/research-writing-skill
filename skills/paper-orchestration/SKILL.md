@@ -43,18 +43,15 @@ Create `plan/chapter-architecture.md` before drafting. It must list the exact re
 
 If this file exists, the quality gate must treat extra or missing chapter files as failures.
 
-## Multi-Agent Chapter Gate
+## Chapter Ownership & Review Gate (v4)
 
-For any full-paper draft or redraft, the controller must not write all chapters itself. It must:
+**正文语义写作由主代理完成，不委派子代理代写。** 子代理仅用于独立冷读、盲评、证据核验（审者≠作者；agent 审≠人工签核）。整稿重 draft 时主代理按章推进，每章独立过门禁与独立审。
 
-- create one task packet per major chapter;
-- dispatch a separate fresh agent for each major chapter;
-- give each agent only the relevant task packet, source excerpts, evidence map, experiment protocol, and hard rejection checks;
-- assign disjoint write ownership so that two agents never edit the same chapter file;
-- record the agent, prompt summary, inputs, output path, and review status in `plan/chapter-agent-provenance.md`;
-- perform a controller review after agent output before claiming progress.
-
-If subagents are not available, stop and ask the user whether to continue in degraded single-agent mode. Do not silently fall back to one-pass generation.
+控制者须：
+- 为每章建任务包（plan/task-packets/），含论证链、证据 ID、最小字数、禁止结构；
+- 分节硬门禁：Intro/RW 无 verified 引用阻塞；Method/Results 可带 tracked debt；
+- 每章过 make write（thesis_scan 硬闸 + cite_number）+ 独立冷读/四遍审；
+- 在 plan/chapter-agent-provenance.md 记录主代理写作 + 独立审者身份 + 三态（PASS/BLOCKED/DRAFT_ONLY）；无 provenance 不接受整稿重 draft。
 
 ## Stage Detection
 

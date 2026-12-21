@@ -86,6 +86,10 @@ digraph skill_flow {
 | "文献我可以补充一些" | 绝不编造文献，必须可追溯 |
 | "我记得这个技能的内容" | 技能会更新，必须重新读取当前版本 |
 
+## 门禁与三态（v4）
+
+任何写作任务先过 `make -C <skill> PROJECT=<项目> prepare|write|review|status`：prepare 需 meta.json（lang/discipline/outline_confirmed）+ thinking-map + evidence-map；write 过 thesis_scan 硬闸 + cite_number；review 需冷读包 + 四遍审报告；status 只报 PASS/BLOCKED/DRAFT_ONLY。检查失败改正文，不改检查。中英文分轨：meta.lang=zh/en 决定 craft/prose-tells 与节奏分册。正文主代理写，子代理仅独立审/核验。
+
 ## 技能路由
 
 | 任务类型 | 调用技能 |

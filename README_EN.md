@@ -248,6 +248,6 @@ research-writing-skill/
 
 ## Version
 
-- Version: 3.1.0
+- Version: 4.1.0
 - Updated: 2026-05-10
 - Maintenance goal: Stable workflow, traceable content, deliverable outputs, multi-platform support

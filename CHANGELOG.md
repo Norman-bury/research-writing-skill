@@ -4,6 +4,15 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。
 
+## [4.1.0] - 2026-12-21
+
+### 变更
+- 收尾一致性：plugin.json×2 / README / README_EN 版本同步 4.1.0；paper-orchestration 与 writing-chapters 统一"主代理写正文、子代理仅独立审/核验"；using-research-writing 增加 make 门禁与三态路由；modules/writing-core.md 标记遗留兼容层；plan-template/progress 增加三态/冷读/独立审者字段。
+- 新增 `scripts/check_integrity.py` 跨平台完整性自检（macOS 无 pwsh 亦可跑）；AGENTS 改用其为首选。
+
+### 验证
+- check_integrity.py 通过；gate prepare PASS / write 对未重编号旧稿 BLOCKED（预期）/ status 三态；A/B 三案例语义 new≥old；探针 §1.1 硬闸与 tell 全清。
+
 ## [4.0.0] - 2026-12-21
 
 ### 新增

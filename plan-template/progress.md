@@ -20,6 +20,9 @@
 - Required artifacts：
 - Review gate 1（spec compliance）：
 - Review gate 2（quality）：
+- make gate 三态（prepare/write/review）：
+- 冷读包 / 四遍审报告路径：
+- 独立审者身份（≠作者）：
 - Verification run：
 - 验收标准：
 
