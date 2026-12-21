@@ -155,11 +155,14 @@ def flush(results, para_hits, start, raw=""):
                 keep[k] = v
         if keep:
             results.append((idx, keep, ""))
-    # 段级 W08/W09（用原始段文本计引用，因保护跨度已掩码）
+    # 段级 W09：仅当≥2处"作者+引用+研究动词"的逐篇罗列且无机制对比/本文立场时才报；
+    # 同功能来源合并挂引（如干扰来源一组引用）不算罗列。
     text = raw
-    cites = len(re.findall(r"\[\d+\]|\[@[A-Za-z0-9_\-]+\]", text))
-    if cites >= 3 and not re.search(r"(但|而|相比|不同|区别|局限|对比)", text):
-        results.append((start, {"w09": [f"{cites}处引用无对比词"]}, ""))
+    summaries = len(re.findall(
+        r"[一-鿿A-Za-z·]{2,12}(?:等|和|与)?\s*(?:\[@[A-Za-z0-9_\-]+\]|\[\d+(?:[-–,]\d+)*\])\s*(?:分析|提出|评估|对比|研究|设计|构建|发现|指出|采用|引入)",
+        text))
+    if summaries >= 2 and not re.search(r"(但|而|相比|区别|局限|本文|我们|为此|据此)", text):
+        results.append((start, {"w09": [f"{summaries}处逐篇罗列无对比"]}, ""))
 
 
 def Path_read(p):
