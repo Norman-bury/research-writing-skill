@@ -182,7 +182,17 @@ description: Use before submission or when reviewing papers - provides evaluatio
 - 要求超出范围的不必要实验
 - 在双盲评审中暴露身份
 
-## 六、审稿检查清单
+## 六、四遍整稿审 + 冷读 + 三态（v4）
+
+四遍：(1) 论证与结构（节间因果、引言承诺=结果交付）；(2) 证据与范围（claim 匹配证据、局限位置）；(3) 学术表达（tell 分级；不从风格推断 AI 作者身份）；(4) 交付完整性（朗读测试、编号/交叉引用/图表同步）。修 materially 问题后重查受影响上下游遍。
+
+冷读：scripts/coldread_packet.py 构建只含渲染图+caption 的包；新上下文审者按 ZLab FG + 闭合理据给 PASS/FAIL/N/A/UNINSPECTED；排除 story-brief/既往结论/聊天史。**agent 冷读≠人工签核。**
+
+fast-reader 自检：标题+摘要+图+表（零正文）能否讲出可信连贯故事？不能先修结构/视觉再润色。
+
+门禁：hash 冻结候选，gate 后编辑使验证失效；docx 回写 fail-closed（仅 PASS 编辑以 Track Changes 写回）；交付只报 PASS/BLOCKED/DRAFT_ONLY。
+
+## 七、审稿检查清单
 
 - [ ] 总结陈述清楚传达整体评估
 - [ ] 主要问题被清楚识别和论证

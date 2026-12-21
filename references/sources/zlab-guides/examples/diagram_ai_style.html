@@ -1,0 +1,54 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;padding:0;background:#fff}
+svg{display:block}
+text{font-family:-apple-system,"Segoe UI",Inter,Roboto,sans-serif}
+.caps{font-size:9px;font-weight:700;letter-spacing:1.2px;fill:#9ca3af}
+.title{font-size:13px;font-weight:700;fill:#111827}
+.sub{font-size:10px;fill:#6b7280}
+</style></head><body>
+<!-- Typical AI-generated HTML look (deliberately bad example): same content as diagram_simple.html -->
+<svg width="560" height="232" viewBox="0 0 560 232">
+<defs>
+ <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.08"/></filter>
+ <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<text x="4" y="16" class="caps" style="font-size:10px;letter-spacing:1.8px;fill:#6b7280">SELF-DISTILLATION FRAMEWORK</text>
+<line x1="4" y1="27" x2="556" y2="27" stroke="#e5e7eb" stroke-width="1"/>
+
+<g filter="url(#sh)">
+ <rect x="4" y="88" width="104" height="70" rx="12" fill="#fff" stroke="#e5e7eb"/>
+ <rect x="142" y="44" width="112" height="64" rx="12" fill="#fff" stroke="#e5e7eb"/>
+ <rect x="142" y="138" width="112" height="64" rx="12" fill="#fff" stroke="#e5e7eb"/>
+ <rect x="288" y="44" width="116" height="64" rx="12" fill="#fff" stroke="#e5e7eb"/>
+ <rect x="288" y="138" width="116" height="64" rx="12" fill="#fff" stroke="#e5e7eb"/>
+ <rect x="438" y="88" width="116" height="70" rx="12" fill="#fff" stroke="#e5e7eb"/>
+</g>
+<rect x="288" y="56" width="3" height="40" rx="1.5" fill="#6366f1"/>
+<rect x="288" y="150" width="3" height="40" rx="1.5" fill="#0ea5e9"/>
+<rect x="438" y="101" width="3" height="44" rx="1.5" fill="#f59e0b"/>
+
+<text x="18" y="110" class="caps">INPUT</text><text x="18" y="128" class="title">Image</text><text x="18" y="144" class="sub">224 × 224</text>
+<text x="156" y="64" class="caps">AUGMENT</text><text x="156" y="82" class="title">View 1</text><text x="156" y="97" class="sub">global crop</text>
+<text x="156" y="158" class="caps">AUGMENT</text><text x="156" y="176" class="title">View 2</text><text x="156" y="191" class="sub">global crop</text>
+<text x="302" y="64" class="caps">ENCODER</text><text x="302" y="82" class="title">Student</text><text x="302" y="97" class="sub">trainable</text>
+<text x="302" y="158" class="caps">ENCODER</text><text x="302" y="176" class="title">Teacher</text><text x="302" y="191" class="sub">EMA weights</text>
+<text x="452" y="110" class="caps">OBJECTIVE</text><text x="452" y="128" class="title">Match Outputs</text><text x="452" y="144" class="sub">cross-entropy</text>
+
+<g fill="none" stroke="#9ca3af" stroke-width="1.4" marker-end="url(#g)">
+ <path d="M108,112 C125,112 122,76 140,76"/>
+ <path d="M108,134 C125,134 122,170 140,170"/>
+ <path d="M254,76 L286,76"/>
+ <path d="M254,170 L286,170"/>
+ <path d="M404,76 C421,76 418,112 436,112"/>
+ <path d="M404,170 C421,170 418,134 436,134"/>
+ <path d="M346,108 L346,136" stroke-dasharray="3,3"/>
+</g>
+<rect x="356" y="114" width="36" height="16" rx="8" fill="#f3f4f6" stroke="#e5e7eb"/>
+<text x="374" y="125.5" text-anchor="middle" class="caps" style="fill:#6b7280">EMA</text>
+
+<g class="caps" style="font-size:8.5px">
+ <circle cx="8" cy="222" r="3.5" fill="#6366f1"/><text x="16" y="225">TRAINABLE</text>
+ <circle cx="88" cy="222" r="3.5" fill="#0ea5e9"/><text x="96" y="225">MOMENTUM</text>
+ <circle cx="166" cy="222" r="3.5" fill="#f59e0b"/><text x="174" y="225">OBJECTIVE</text>
+</g>
+</svg></body></html>

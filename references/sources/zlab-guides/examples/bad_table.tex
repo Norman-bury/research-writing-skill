@@ -1,0 +1,22 @@
+\documentclass{article}
+\usepackage{times}
+\usepackage[paperwidth=12cm,paperheight=8cm,margin=0.5cm]{geometry}
+\usepackage{caption}
+\pagestyle{empty}
+\begin{document}
+\noindent\begin{minipage}{\linewidth}\centering
+\renewcommand{\arraystretch}{0.8}
+\begin{tabular}{|l|l|l|l|}
+\hline
+\textbf{Method} & \textbf{Top-1 Accuracy (\%)} & \textbf{Params (M)} & \textbf{FLOPs (G)} \\
+\hline
+ResNet-50 & 76.13 & 25.6 & 4.1 \\
+\hline
+ViT-B & 81.8 & 86.57 & 17.6 \\
+\hline
+\textbf{Ours} & \textbf{83.1} & \textbf{28.4} & \textbf{4.5} \\
+\hline
+\end{tabular}
+\captionof{table}{Comparison With Previous Methods On ImageNet.}
+\end{minipage}
+\end{document}

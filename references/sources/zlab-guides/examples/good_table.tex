@@ -1,0 +1,24 @@
+\documentclass{article}
+\usepackage{times}
+\usepackage[paperwidth=12cm,paperheight=8cm,margin=0.5cm]{geometry}
+\usepackage{array}
+\usepackage[font=footnotesize,position=bottom]{caption}
+\newlength\savewidth\newcommand\shline{\noalign{\global\savewidth\arrayrulewidth
+  \global\arrayrulewidth 1pt}\hline\noalign{\global\arrayrulewidth\savewidth}}
+\newcommand{\tablestyle}[2]{\setlength{\tabcolsep}{#1}\renewcommand{\arraystretch}{#2}\centering\footnotesize}
+\newcolumntype{x}[1]{>{\centering\arraybackslash}p{#1pt}}
+\pagestyle{empty}
+\begin{document}
+\noindent\begin{minipage}{\linewidth}\centering
+{\tablestyle{4pt}{1.1}
+\begin{tabular}{lx{54}x{54}x{54}}
+method & top-1 acc. (\%) & params (M) & FLOPs (G) \\
+\shline
+ResNet-50 & 76.1 & 25.6 & 4.1 \\
+ViT-B & 81.8 & 86.6 & 17.6 \\
+ours & \textbf{83.1} & 28.4 & 4.5 \\
+\shline
+\end{tabular}}
+\captionof{table}{Comparison with previous methods on ImageNet.}
+\end{minipage}
+\end{document}

@@ -43,29 +43,15 @@ description: Use when writing paper chapters - requires completed brainstorming,
 - [ ] 展示写作成果，询问用户确认或修改
 - [ ] 用户确认后，询问是否继续下一章
 
-## Chapter Agent Contract
+## Writing Ownership & Section Gates (v4)
 
-Full-paper drafts and redrafts must use a separate fresh agent for each major chapter. The controller prepares the task packet and review criteria; the chapter agent writes only its assigned file.
+**正文语义写作由主代理完成，不委派子代理代写。** 子代理仅用于独立冷读、盲评、证据核验（审者≠作者；agent 审≠人工签核）。
 
-Each chapter agent must receive:
+分节硬门禁：Intro/Related Work 无 verified 引用或 Citation-to-Claim Map 即阻塞（可显式 `[REF_NEEDED]` debt 记录）；Method/Results 可带 tracked debt 推进；结构欠账未清只做局部安全编辑（structural debt ≠ language debt）。
 
-- the exact chapter file it owns;
-- the chapter's role in the whole manuscript;
-- required source files and evidence IDs;
-- paragraph-level argument chain, not a list of section labels;
-- minimum prose length from `plan/chapter-architecture.md`;
-- prohibited wording and prohibited structure;
-- instructions to report unresolved gaps instead of inventing evidence or results.
+每章闭环：thinking-map → evidence-map → 段落蓝图（角色+承接桥）→ 主代理起草 → make write（thesis_scan 硬闸 + cite_number）→ 独立冷读/四遍审 → 用户签核。试点优先：先改一节给用户判，再推全章。
 
-Each chapter agent must return:
-
-- status: DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT, or BLOCKED;
-- changed file path;
-- short summary of argument chain;
-- unresolved evidence/data gaps;
-- self-review against the rejection checks.
-
-The controller must record this in `plan/chapter-agent-provenance.md`. A chapter without provenance is not accepted for a full-paper redraft.
+产物与 provenance 记录于 plan/chapter-agent-provenance.md（记录主代理写作 + 独立审者身份 + 三态），无 provenance 不接受整稿重 draft。
 
 ## 两阶段 Review 机制
 

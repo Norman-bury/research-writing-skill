@@ -4,6 +4,26 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。
 
+## [4.0.0] - 2026-12-21
+
+### 新增
+- 门禁驱动：`Makefile` + `scripts/gate.py`（prepare/write/review/status，三态 PASS/BLOCKED/DRAFT_ONLY，状态即文件，不碰门禁）。借鉴 doubao paper-write-zh/en 阶段机。
+- 中英文分轨：`references/craft/prose-tells-zh.md` / `prose-tells-en.md`（后者含 Kobak et al. 2025 实证频率比 + 聚簇规则）。
+- craft 分册（L3 按需）：intro-axes（机制轴网格/tension 开头/grounding/去引用仍成论证）、methods-component（purpose 六步）、results-numbers（S1S2S3/百分点/claim ladder）、rhythm-zh（四字面指标+机器粗筛人念终审）、figures-coldread（ZLab FG + Visual Goldfish）、reviewer-response（四遍审/三态/fail-closed 回写）。
+- 外部来源镜像原文+索引：`references/sources/`（ZLab CC-BY-4.0 79 规则+34 例、于静 L00–L12、doubao zh/en），署名 ATTRIBUTION.md。
+- 脚本：`cite_number.py`（[@key]→首次出现 GB/T 顺序编号+参考文献表）、`protected_diff.py`（保护跨度字节级不变）、`coldread_packet.py`（只含渲染图+caption）、`run_ab.py`+`regression/cases`（skill 改动 A/B 盲评+机械对比）。
+- `thesis_scan.py` v2：节奏四指标、tell 严重度分级、数值措辞、W08/W09、引文顺序硬闸（含区间展开）、en tell。
+- plan-template：thinking-map / source_pool / meta.json（lang/discipline/outline_confirmed）。
+
+### 变更
+- 写作所有权：正文主代理写，不委派子代理代写；子代理仅独立冷读/盲评/证据核验（审者≠作者，agent 审≠人工签核）。
+- 分节硬门禁：Intro/RW 无 verified 引用阻塞；Method/Results 可带 tracked debt；结构欠账≠语言欠账。
+- 保留全学科路由（writing-humanities/medical/law）与 modules 兼容。
+- 论断分级：已证实/设计动机/待验证假设三档；物理机制按"设计动机+待验证假设"写。
+
+### 来源
+ZLab G.1–G.5/FG（CC-BY-4.0）、于静课程、research2paper（DR_CAN）、academic-paper-writer 门禁、WenyuChiou 四遍审/回写、1235357 EGM 冷读、humanizer 分级、stop-slop 实证、Knowledge_Base rhythm、doubao 阶段机。
+
 ## [3.1.0] - 2026-05-10
 
 ### 新增

@@ -92,6 +92,18 @@ Citation accuracy rules:
 
 If a paragraph can be converted into a table row without losing meaning, it is not yet manuscript prose.
 
+## Evidence Classes & Mechanism Grid (v4)
+
+Four evidence classes per claim: **verified** (read material supports), **author-reported** (stated, unchecked), **interpretation** (hypothesis; hedge), **missing/conflicting** (`[MISSING: ...]` + memo; never average/pick/smooth). Classes decide wording and memo, not paper labels.
+
+Mechanism-axis grid (internal, memo): choose 2–4 design axes from the contribution; rows = closest works, columns = axes, cells = what that work actually does on that axis + citation; unknown cells stay empty. Write by axis, not by paper; contrast with mechanism facts, not adjectives; link each design choice to the limitation it answers.
+
+Grounding: describe what prior work does, not what it lacks; "X lacks/ignores" needs evidence from X; title/abstract-only → describe at that level + memo verify. Parallel factual contrast needs no disclaimer.
+
+Citation-removal test: temporarily remove citations; remaining prose must still read as cumulative argument, not a list of study summaries.
+
+Citation numbering: draft with stable keys `[@refNN]`; freeze with scripts/cite_number.py (first-appearance GB/T order + bibliography). Protected spans byte-identical via scripts/protected_diff.py.
+
 ## GPR Sample
 
 For a reusable example of literature-driven argument structure extracted from the user's GPR passage, read `references/gpr-introduction-example.md`. Use it as a pattern, not as content for unrelated papers.
