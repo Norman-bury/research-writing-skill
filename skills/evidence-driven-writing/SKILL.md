@@ -75,15 +75,20 @@ User requirements and process notes must not enter manuscript text. Phrases such
 
 Compression is not deletion. When shortening, preserve the claim, evidence, method condition, and limitation.
 
-## Anti-Enumeration Gate
+## Anti-Enumeration & Citation Integrity Gate
 
-Literature-driven sections fail review if they read like a sequence of source notes. Each paragraph must synthesize at least two of the following:
+Literature-driven sections fail review if they read like a sequence of source notes or semicolon-separated author lists. Each paragraph must synthesize at least two of the following:
 
-- a problem condition;
-- a method family;
-- a limitation shared by multiple studies;
-- a direct bridge to the proposed method;
-- a citation-backed boundary.
+- a physical or data problem condition;
+- a method family and its core mechanism;
+- a shared bottleneck across multiple studies;
+- a direct causal bridge to the proposed method;
+- a citation-backed applicability boundary.
+
+Citation accuracy rules:
+- Verify every citation's exact scope against the reading notes or original abstract before attributing a method or case detail; never attach a survey or robust-statistics reference to an unrelated algorithm, and never invent unverified event magnitudes or waveform details.
+- For Chinese theses and journals following GB/T 7714 sequential numbering, assign citation numbers `[1], [2], ...` strictly in order of first appearance in the manuscript body, and verify that every reference in the bibliography matches its exact in-text slot.
+- Never write ungrounded claims like "many studies show..." without an immediate traceable citation `[x]`.
 
 If a paragraph can be converted into a table row without losing meaning, it is not yet manuscript prose.
 
