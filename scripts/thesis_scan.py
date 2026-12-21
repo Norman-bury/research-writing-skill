@@ -45,6 +45,8 @@ def strip_protected(line):
     s = re.sub(r"!\[[^\]]*\]\([^)]+\)", " IMG ", s)
     s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
     s = re.sub(r"https?://\S+", " URL ", s)
+    s = re.sub(r"\[@[A-Za-z0-9_\-]+\]", " CITE ", s)
+    s = re.sub(r"\[\d{1,3}(?:[-–,]\d{1,3})*\]", " CITE ", s)
     return s
 
 
@@ -88,6 +90,7 @@ def line_hits(clean, lang):
 def scan(path, lang):
     lines = Path_read(path)
     results, para_hits, para_start = [], [], 0
+    para_raw = []
     in_code = in_math = False
     cite_seen, cite_expect, cite_bad = set(), 1, []
     para_lens = []
@@ -100,9 +103,10 @@ def scan(path, lang):
             in_math = not in_math
             continue
         if in_code or in_math or not s:
-            if para_hits:
-                flush(results, para_hits, para_start)
+            if para_hits or para_raw:
+                flush(results, para_hits, para_start, "".join(para_raw))
                 para_hits = []
+                para_raw = []
             if not s:
                 para_lens = []
             continue
@@ -110,13 +114,14 @@ def scan(path, lang):
             continue
         if not para_hits:
             para_start = idx
+        para_raw.append(s)
         clean = strip_protected(s)
         if RE_BULLET.match(s):
             para_hits.append((idx, {"bullet": [s[:24]]}))
         h = line_hits(clean, lang)
         if h:
             para_hits.append((idx, h))
-        for m in RE_NUM.finditer(clean):
+        for m in RE_NUM.finditer(s):
             for n in map(int, re.findall(r"\d+", m.group(0))):
                 if n not in cite_seen:
                     cite_seen.add(n)
@@ -130,15 +135,15 @@ def scan(path, lang):
             if max(a, b, c) - min(a, b, c) <= 3 and min(a, b, c) >= 12:
                 para_hits.append((idx, {"monotone": [f"{a}/{b}/{c}"]}))
         # W08 名字复述 / W09 罗列无对比（段级，flush 时判）
-    if para_hits:
-        flush(results, para_hits, para_start)
+    if para_hits or para_raw:
+        flush(results, para_hits, para_start, "".join(para_raw))
     for idx, n, e in cite_bad:
         results.append((idx, {"citeorder": [f"首现[{n}]期望[{e}]"]}, lines[idx - 1].strip()))
     results.sort(key=lambda r: r[0])
     return results
 
 
-def flush(results, para_hits, start):
+def flush(results, para_hits, start, raw=""):
     cnt = Counter()
     for _, h in para_hits:
         for k, v in h.items():
@@ -150,9 +155,9 @@ def flush(results, para_hits, start):
                 keep[k] = v
         if keep:
             results.append((idx, keep, ""))
-    # 段级 W08/W09
-    text = " ".join(x for _, h in para_hits for v in h.values() for x in v)
-    cites = len(re.findall(r"\[\d+\]", text))
+    # 段级 W08/W09（用原始段文本计引用，因保护跨度已掩码）
+    text = raw
+    cites = len(re.findall(r"\[\d+\]|\[@[A-Za-z0-9_\-]+\]", text))
     if cites >= 3 and not re.search(r"(但|而|相比|不同|区别|局限|对比)", text):
         results.append((start, {"w09": [f"{cites}处引用无对比词"]}, ""))
 
