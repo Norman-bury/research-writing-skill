@@ -50,7 +50,7 @@ use skill tool to load research-writing/brainstorming-research
 
 ```json
 {
-  "plugin": ["research-writing-assistant@git+https://github.com/Norman-bury/research-writing-skill.git#v3.1.0"]
+  "plugin": ["research-writing-assistant@git+https://github.com/Norman-bury/research-writing-skill.git#v5.0.0"]
 }
 ```
 
