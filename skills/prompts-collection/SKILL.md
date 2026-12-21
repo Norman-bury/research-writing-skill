@@ -3,9 +3,11 @@ name: prompts-collection
 description: Use for translation, polishing, or de-AI-ification of academic text - provides ready-to-use prompt templates
 ---
 
-# 写作提示词集合
+# 写作提示词参考库（Prompts Collection）
 
-本技能整合了顶尖研究机构和高校研究员日常使用的论文写作提示词。
+本技能收录面向**单段翻译、扩写/缩写、图题表题生成与审稿人视角检视**的快捷提示词模板。
+
+> **职责边界**：若任务是**中文或英文学术论文去 AI 味、降重降机械感、语体校准或防过矫正精修**，请直接调用权威执行技能 **`skills/academic-deai/SKILL.md`**（带风险分级、三档编辑、`protected_diff.py` 事实零损伤校验与 `.paper/voice-profile.md` 风格对齐），不要仅依赖静态提示词盲改。
 
 ## 一、翻译类
 
@@ -86,7 +88,9 @@ description: Use for translation, polishing, or de-AI-ification of academic text
 - Part 2 [Review Comments]：修改说明
 ```
 
-## 三、去AI化
+## 三、去 AI 化（请优先使用 `skills/academic-deai/SKILL.md`）
+
+> 以下高频 AI 词对照与快速提示仅作人工外用参考；在代理内执行去 AI 味与学术润色时，统一走 `skills/academic-deai/SKILL.md` + `references/craft/prose-tells-{zh,en}.md` + `scripts/protected_diff.py`。
 
 ### 3.1 去AI味（英文）
 

@@ -1,8 +1,8 @@
 {
   "name": "research-writing-assistant",
   "displayName": "科研写作助手 (Research Writing Assistant)",
-  "description": "面向中文科研论文的AI写作助手：支持头脑风暴、章节写作、文献综述、Python图表、LaTeX输出",
-  "version": "4.1.0",
+  "description": "中英文全学科科研写作助手：支持三维正交路由、strict/light 两档门禁、知识库接地防遗忘与风格提取、分级去 AI 味、Python 图表与 LaTeX/DOCX 交付",
+  "version": "5.0.0",
   "author": {
     "name": "Norman-bury"
   },

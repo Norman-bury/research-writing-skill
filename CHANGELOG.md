@@ -4,6 +4,34 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。
 
+## [5.0.0] - 2026-12-21
+
+### 新增
+- **三维正交路由与体裁/学科收口**：解耦任务模式（`quick` / `project`）、语言轨道（`zh` / `en`）、四类体裁（`genres/{journal-conf,thesis,review,proposal}.md`）与五大学科范式（`disciplines/{stem,medical,law,hss-empirical,hss-humanities}.md`）。
+- **英文轨道补齐与人文社科指南并入**：建立 `tracks/zh/` 与 `tracks/en/`（含 8 份分节写作指南、APA 7 / MLA 9 / Chicago 18 及新增 `ieee-numeric-format-guide.md` 覆盖 IEEE/Springer/Nature/ACM 顺序数字引文）；并入 `disciplines/hss-guides/` 6 份中文社科/人文指南，彻底解耦第三方平台依赖。
+- **两档门禁开关（`strict` / `light`）**：面向旗舰模型提供 `light` 档（保留 `.paper/` 四张防遗忘/风格卡与客观硬底线脚本，免除过程填表税），面向轻量模型保留 `strict` 档完整准备/任务包/蓝图/审校/能力审计强门禁。
+- **知识库接地与防遗忘技能（`skills/kb-grounding/SKILL.md`）**：统一项目状态至 `<PROJECT>/.paper/`，定义四桶资产盘点、`T1/T2/T3/T0` 信任分层、多版本冲突裁决、L0–L2 三层防遗忘卡（`core-facts.md` / `kb-index.md` / `chapter-memory.md`）以及从用户知识库提取写作风格锚点（`voice-profile.md` + 事实隔离条款）；配套 `scripts/kb_init.py` 一键扫描初始化。
+- **融合去 AI 味技能（`skills/academic-deai/SKILL.md`）**：融合中英双轨风险分级、三档编辑（`不改` / `仅微调` / `安全重写` + 混合风险段外层重写/内嵌锁定）、三档论断控制（含百分点歧义与无检验“显著”分轨处置）、`voice-profile` 语体校准与三栏互斥透明残留报告；同时支持 `quick` 单段快车道与 `project` 正文零污染写回（审计追加 `.paper/deai-audit.md`）。
+- **自动化验证体系**：新增 `scripts/verify_literature.py`（支持 `--offline` 结构校验降级）与 `tests/test_scripts.py`（34 项纯标准库单元测试）；`scripts/check_integrity.py` 新增零个人数据泄露、零正文版本冗余、零第三方耦合与零断链四重断言。
+
+### 变更与清理
+- 删除旧版冗余 `modules/`（14 个文件）、双轨 `plan-template/` 与全局个人论文硬编码数据（`references/refs.json`、`references/lock-terms.txt` 迁为 `templates/project-init/` 通用样例模板）。
+- 清除所有活跃技能、手艺分册与入口文档中的历史版本补丁噪音，修复 `paper-orchestration` / `writing-chapters` / `writing-law` / `writing-humanities` 内部规则冲突。
+- 重构 `scripts/gate.py`、`Makefile`、`scripts/cite_number.py`、`scripts/protected_diff.py`、`scripts/coldread_packet.py`、`scripts/run_ab.py`，统一读写 `<PROJECT>/.paper/`，移除硬编码目录与 P5 写死阻塞。
+- 替换 `regression/cases/` 为 5 份通用跨学科中英文回归用例（理工综述、理工高风险公式、中文社科实证、英文 IEEE+LaTeX、英文 APA 7）。
+
+### 修复
+- 修复 `thesis_scan.py` 多项缺陷：屏蔽公式/代码后再检 `citeorder`（解决 `$r=[4,4,2,2]$` 误报硬闸）、收紧图表题跳过规则（不再漏扫 `表6展示了…`/`Figure 3 shows…` 正文段）、补全 `w08` 名字复述检测、修复行内 LaTeX `$p<0.01$` 与医学大写 `P=0.016` 误报、修复复合段末拔高漏报、修复连续引文键拉长中文气口误报，并新增 `--citation-style` 与 `--profile`。
+- 修复 `protected_diff.py` 单字母英文单位缺少词边界导致 `3200 samples` 误匹配为 `3200 s` 的问题，并扩展支持 LaTeX `\cite*`/`\ref`/`\%`、统计记号与括号作者-年份引文。
+- 修复 `gate.py` 提交模式漏拦 `[待补...]` 占位符以及 `strict` 档 `Capability-use audit` 模板占位预满足的问题。
+
+### 验证
+- L1 `scripts/check_integrity.py` 通过（0 泄露、0 版本冗余、0 断链）；
+- L2 `tests/test_scripts.py` 34/34 全部通过；
+- L3 10 个中英跨学科真实场景（含真实硕士大论文资料库 E2E 实战与 `strict` 阻塞→修复→通过闭环）全部通过；
+- L4 5 组跨学科中英独立盲评 5/5 全胜（均分 11.3 → 23.9 / 25，`protected_diff` 全 0 损伤）；
+- L5 Claude / Cursor 插件配置与 `hooks/session-start` JSON 注入校验通过。
+
 ## [4.1.0] - 2026-12-21
 
 ### 变更

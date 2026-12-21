@@ -1,65 +1,44 @@
 ---
 name: writing-core
-description: Use when writing or revising academic papers, especially Chinese journal manuscripts, that need natural prose, de-AI-ification, Markdown formatting, or quality checks
+description: Use when writing or revising academic prose across disciplines - provides general paragraph construction, rhythm guardrails, typography conventions, and pointers to craft booklets and academic-deai
 ---
 
-# 核心写作规范（v4）
+# 核心学术写作规范（Writing Core）
 
-控制论文写作质量：中文/英文学术自然表达、分级去 AI 味、门禁驱动、可提交 Markdown。
+本技能定义中英文学术正文的通用书写底线（段落构建、句段节奏、排版纪律与手艺分册路由）。
 
-<EXTREMELY-IMPORTANT>
-以下规范必须严格遵守；检查失败改正文，不改检查。
-</EXTREMELY-IMPORTANT>
+> **职责分工**：当任务涉及主动去 AI 味、降机械感、风险分级三档编辑（`不改` / `仅微调` / `安全重写`）或生成透明残留审计报告时，直接调用 **`skills/academic-deai/SKILL.md`** 执行，本技能提供底层写作与节奏原则支撑。
 
-## 一、去 AI 化语言规范（分级，不绝对禁令）
+## 一、学术正文基本底线
+1. **信息保全优先于表面精炼**：去冗余不等于砍信息。保留研究对象、数据边界、实验/样本条件、统计口径与结论限定；若改短导致口径悬空，必须恢复限定。
+2. **连续论证优于列表堆砌**：每段围绕一个中心命题推进（主题句 → 证据/机制支撑 → 边界或承接收束）。除参考文献、算法步骤、参数清单或体裁明确要求的贡献列表（≤3 条）外，正文默认写成连贯段落。
+3. **压顶界（防过矫正）**：
+   - 管顺畅，不推向口语化或网文段子；
+   - 合法的长限定句不是病，优先补气口与明确逻辑主语，不机械切碎；
+   - 机器扫描只是粗筛，最终以人声朗读的自然度与学科语域为准；**零命中不等于好文字**。
+4. **对齐作者风格锚点**：若项目存在 `<PROJECT>/.paper/voice-profile.md`，优先对齐用户范文的句长节奏、叙事主语与引文挂载习惯，同时严守事实隔离条款。
 
-### 1.1 单见即改
-| 类型 | 例 | 替换方向 |
-|---|---|---|
-| 板块起手 | 在…方面/层面/角度 | 以研究对象/机制/任务作主语 |
-| 机械过渡 | 首先/其次/最后/此外/综上所述， | 靠前句矛盾与因果主语衔接 |
-| 空壳强调 | 值得注意的是/需要指出的是/显而易见 | 删壳给判断或数字 |
-| B2 翻案 | 不是X而是Y/看似X实则Y | 正着立 Y；真实前提改让步/因果 |
-| 段末拔高 | 具有重要意义/奠定坚实基础/填补空白 | 收在实事或核心判断 |
-| 名字复述 | "X 模块用于 X" | 换机制差异 |
-| 罗列无对比 | ≥3 引用无对比词 | 机制轴聚类+平行事实对比 |
-| 凭空归因 | 大量研究表明（无引文） | 挂引用或删 |
-| 主观引导 | 我认为/我觉得（正文） | 本文/实验结果表明/表X显示 |
+## 二、排版与符号纪律
+- **中文正文**：严禁混用半角逗号 `,`、分号 `;`、冒号 `:`（公式、代码、URL/DOI、英文专名内除外）；数值与国际单位间保留半角空格（`24 h`、`5.6 mm`；`%` 前不加空格）。
+- **正文视觉克制**：段落之间空一行；正文不滥用加粗（`**...**`）或斜体装饰；标题层级严格连续不跳级。
+- **跨章术语与符号唯一**：同一概念与数学符号全文统一，锁定在 `<PROJECT>/.paper/core-facts.md` 与 `.paper/chapter-memory.md`（若适用）。
 
-### 1.2 聚簇才改（同段≥2）
-万能假动词（进行/实施/开展+抽象名词）、假口语（根子上/几道坎/兜住/筛下来）、无意义加粗、逗号超载（≥95字≥5逗号）、憋气句（相邻停顿≥40字）、句长单调（连续3句差≤3）。
+## 三、手艺分册按需加载（`references/craft/`）
 
-### 1.3 长程思考与跨章一致
-1. 动笔前 thinking-map：基本事实/矛盾立项/设计必然性/论断分级+验证计划（见 references/thesis-deai-and-thinking.md）。
-2. 分章风险分级：方法公式/参数/实测表仅微调；绪论/综述/讨论/展望安全重写。
-3. 术语与单位全篇锁定：带数字用 min/h/dB，泛指用汉字；核心概念唯一名称。
-4. 中英文分轨：zh→craft/prose-tells-zh.md+rhythm-zh.md；en→craft/prose-tells-en.md。
-5. 压顶界：管顺不管口语；长句不是病；先补气口；机器粗筛+人念终审；零命中≠好文字。
+| 写作场景 | 加载分册 |
+| :--- | :--- |
+| 引言 / 综述 / 研究现状 | `references/craft/intro-axes.md` |
+| 方法 / 模型 / 算法设计 | `references/craft/methods-component.md` |
+| 实验结果 / 数值报告 / 讨论 / 摘要 | `references/craft/results-numbers.md` |
+| 中文 AI 味识别细则 | `references/craft/prose-tells-zh.md` |
+| 英文 AI 味识别细则 | `references/craft/prose-tells-en.md` |
+| 中文句段节奏终审 | `references/craft/rhythm-zh.md` |
+| 图表设计与冷读自检 | `references/craft/figures-coldread.md` |
+| 审稿回复与返修 | `references/craft/reviewer-response.md` |
+| 长程思考与跨章结构护栏 | `skills/writing-core/references/thesis-deai-and-thinking.md` |
 
-### 1.4 推荐表达
-语义衔接替代模板衔接；数据事实替代形容词；长短句交替；客观主语但避免连续同模板；保留必要限定/承接/少量重复。
-
-### 1.5 句法与信息密度
-列表转段落补主谓连接；一句围绕一个主要关系；保留方法/条件/对象/数据；去 AI 化≠压缩，改短丢失口径/边界应恢复。
-
-### 1.6 中文学位论文自然行文
-先交代对象/范围/问题，再方法/结果/判断边界；句子可略长、可有承接限定少量重复；不写机械"背景-方法-结果-意义"句组。用户反馈"太AI/太精简/像翻译"时先补信息、调中文语序、收过强判断，不简单删词。
-
-## 二、排版
-正文默认不加粗不斜体；段间空一行；连续叙述不用项目符号堆观点；一段一中心。列表仅 plan/检查清单/参数/步骤。
-
-## 三、段落构建
-主题句+支撑句+收束句；中文 150–300 字/段、英文 100–200 词/段建议。
-
-## 四、引用与事实
-不编造文献/数据；起草 [@key]、定稿 cite_number 自动顺序编号；保护跨度字节级不变；含结论优先给出处或数据。
-
-## 五、三轮质量检查
-结构（列表化/单中心/逻辑连续/非模板段）→ 语言（分级 tell/翻译腔/信息保全/数据支撑）→ 排版（加粗/空行/标点空格）。
-
-## 六、门禁与脚本（L1）
-make prepare|write|review|status（三态）；scripts/thesis_scan.py v2（--lang zh/en，硬闸 half,citeorder）；cite_number.py；protected_diff.py；coldread_packet.py；run_ab.py+regression/cases。
-兼容旧 style_check.sh/ps1。
-
-## 七、执行约束
-长任务先 plan/；每次写作更新 progress/notes；用户明确风格优先；正文主代理写、子代理仅独立审/核验。
+## 四、工具链联动
+- 机械扫描：`scripts/thesis_scan.py <file.md> --lang zh|en --citation-style <style> --profile light|strict`
+- 保护跨度零损伤校验：`scripts/protected_diff.py old.md new.md [--lock <PROJECT>/.paper/lock-terms.txt]`
+- 顺序引文编号：`scripts/cite_number.py <draft.md> --refs <PROJECT>/.paper/refs.json --style gbt7714|ieee`
+- 阶段门禁：`scripts/gate.py prepare|write|review|status --project <PROJECT>`

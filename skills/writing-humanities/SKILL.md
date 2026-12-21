@@ -111,7 +111,7 @@ description: Use when writing humanities or social science papers - provides dis
 | 避免 | 改为 |
 |------|------|
 | 我觉得 | 本文认为/笔者认为 |
-| 大家都知道 | 学界普遍认为/众所周知 |
+| 大家都知道 | 学界普遍认为/既有研究表明 |
 | 肯定是 | 可以推断/有理由认为 |
 | 绝对正确 | 具有一定的合理性 |
 | 完全错误 | 存在值得商榷之处 |
@@ -133,6 +133,8 @@ description: Use when writing humanities or social science papers - provides dis
 - 示例：关于这一问题，学界存在不同看法（张三，2020；李四，2021）
 
 ### 中文文科常用引用格式
+
+> 中文人文学科默认采用**页下/文末脚注体例**（`citation_style: "footnote"`，详见 `disciplines/hss-humanities.md` 与 `disciplines/hss-guides/citation-policy-examples.md`）；当学校学位论文或期刊模板明确指定 GB/T 7714 顺序编码制时，按下列著录形态排版：
 
 **著作**
 ```

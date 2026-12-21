@@ -1,120 +1,61 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Claude Code (`claude.ai/code`) when working in or using this repository.
 
-## Project purpose
+## Project Purpose
 
-This repository is a **multi-platform skill/plugin** for research-paper writing workflows (not a conventional app/service). It provides a routed skill system for brainstorming, chapter writing, literature review, figures, and LaTeX output.
+This repository is a **multi-platform academic writing skill/plugin** supporting:
+- **Two task modes**: `quick` (single-paragraph polishing, de-AI, CN→EN academic rewrite, rebuttal, outline) vs `project` (full journal/conference papers, multi-chapter theses, standalone surveys, proposals).
+- **Two gate profiles**: `light` (recommended for frontier models such as Claude/GPT/Gemini — keeps the 4 `.paper/` memory/voice cards + objective verification scripts without heavy form-filling overhead) vs `strict` (for lightweight/smaller models — enforces full task packets, paragraph blueprints, capability-use audits, and expanded scanner blocking).
+- **Orthogonal routing**: `zh | en` × `journal_conf | thesis | review | proposal` × `stem | medical | law | hss_empirical | hss_humanities`.
 
-The main execution model is:
-1. Entry/routing via `skills/using-research-writing/SKILL.md`
-2. Medium/full-paper orchestration via `skills/paper-orchestration/SKILL.md`
-3. Mandatory brainstorming via `skills/brainstorming-research/SKILL.md`
-4. Evidence-driven sections via `skills/evidence-driven-writing/SKILL.md`
-5. Chapter-by-chapter writing via `skills/writing-chapters/SKILL.md`
-6. Optional specialized skills (literature, experiments, figures, review, LaTeX, environment setup)
+## Architecture Map
 
-## Key architecture (big picture)
+- `skills/` — Authoritative modular skill definitions:
+  - `using-research-writing/` — Session entry router (injected via `hooks/session-start`).
+  - `kb-grounding/` — Local knowledge-base ingestion (`T1/T2/T3/T0` trust tiers), anti-forgetting 4-card state (`.paper/core-facts.md`, `kb-index.md`, `chapter-memory.md`, `voice-profile.md`), and conflict adjudication.
+  - `paper-orchestration/` — Multi-chapter stage orchestration respecting `strict` vs `light` profiles.
+  - `brainstorming-research/` — Scoping and `.paper/` bootstrap.
+  - `evidence-driven-writing/` & `literature-review/` — Literature retrieval, verification, and synthesis.
+  - `writing-chapters/` & `writing-core/` — Chapter drafting and academic prose baselines.
+  - `academic-deai/` — Risk-stratified, three-level (`不改` / `仅微调` / `安全重写`) de-AI polishing with byte-level span protection and KB voice calibration.
+  - Specialized skills: `experiment-results-planning/`, `figures-python/`, `figures-diagram/`, `peer-review/`, `verification/`, `latex-output/`, `statistical-analysis/`, `writing-medical/`, `writing-law/`, `writing-humanities/`, `prompts-collection/`, `environment-setup/`.
+- `tracks/{zh,en}/` — Language-specific writing guides and citation style rules (`gbt7714_numeric`, `ieee_numeric`, `apa7`, `mla9`, `chicago18`, `author_year`, `footnote`).
+- `genres/` — Genre playbooks (`journal-conf.md`, `thesis.md`, `review.md`, `proposal.md`).
+- `disciplines/` — 5 discipline playbooks + `hss-guides/`.
+- `references/craft/` — On-demand craft booklets; `references/sources/` — ZLab & Yujing lecture references + `ATTRIBUTION.md`.
+- `templates/project-init/` — Canonical generic templates copied into `<PROJECT>/.paper/`.
+- `scripts/` — Pure-stdlib Python operational and verification tooling (`kb_init.py`, `gate.py`, `thesis_scan.py`, `cite_number.py`, `protected_diff.py`, `verify_literature.py`, `coldread_packet.py`, `run_ab.py`, `scholar_search.py`, `pdf_parser.py`, `check_integrity.py`, plus Windows PowerShell helpers `research_quality_gate.ps1` / `init_plan.ps1`).
+- `tests/` — Automated `unittest` suite validating all scripts and regression invariants.
+- `hooks/`, `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json` — Multi-platform plugin manifests and startup hooks.
 
-- `skills/` — Primary modular skill system (authoritative behavior).
-  - `using-research-writing/` is the workflow router and rule gate.
-  - `paper-orchestration/` handles medium/full-paper task packets, subagent routing, review gates, and capability-use audits.
-  - `brainstorming-research/` enforces conversational requirement collection before writing.
-  - `evidence-driven-writing/` forces evidence maps and paragraph blueprints before Introduction/Related Work drafting.
-  - `writing-chapters/` enforces one-chapter-at-a-time writing with two-stage review.
-  - `experiment-results-planning/` separates real results from mock planning data and defines experiment/table/figure handoff.
-- `hooks/` — Session-start injection for platforms (especially Claude/Cursor), including loading entry skill context.
-  - `hooks/session-start` injects `using-research-writing` content at session start.
-  - `hooks/hooks.json` wires SessionStart for Claude plugin.
-- `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json` — Plugin metadata + hook wiring per platform.
-- `plan-template/` — Canonical template files copied into user project `plan/`.
-- `modules/` — Legacy compatibility docs; keep in sync conceptually with `skills/` behavior.
-- `scripts/` — Operational tooling:
-  - `init_plan.sh` / `init_plan.ps1`: bootstrap `plan/` from `plan-template/`
-  - `style_check.sh` / `style_check.ps1`: writing-style checks for markdown
-  - `scholar_search.py`: multi-source literature retrieval + citation formatting
-  - `pdf_parser.py`: PDF text/section/metadata extraction
+## Non-Negotiable Invariants
 
-## Workflow invariants to preserve
+1. **Zero fabrication**: Never invent citations, DOIs, statutes, dataset numbers, or statistical tests.
+2. **Project isolation**: All manuscript state lives in `<PROJECT>/.paper/` (never leak personal thesis paths, terms, or references into this global skill repository).
+3. **Prose ownership**: The primary agent writes manuscript prose continuously; subagents are reserved for independent cold-read, blind review, or verification.
+4. **No tampering with gates**: When `gate.py` / `thesis_scan.py` / `protected_diff.py` fails, fix the manuscript or inputs — never weaken the checks.
+5. **No contamination**: Never leak audit reports, process checklists, or meta instructions into manuscript body files.
 
-When editing skills or workflow logic, maintain these repository-level invariants:
-
-- Do not bypass brainstorming for writing tasks.
-- Do not bypass `paper-orchestration` for medium/full-paper work.
-- Do not draft Introduction or Related Work without an evidence map.
-- Keep `plan/` as persistent project memory (`project-overview.md`, `progress.md`, `notes.md`, `outline.md`, `stage-gates.md`).
-- Keep chapter flow sequential and confirmation-driven (one chapter at a time, user confirmation before moving on).
-- Do not fabricate citations or research facts.
-- Do not present mock/synthetic planning data as real results.
-- Keep user instructions and process notes out of manuscript body.
-- Preserve compatibility across platform entry points (`SKILL.md`, `AGENTS.md`, `GEMINI.md`, plugin manifests, hooks).
-
-## Common commands
-
-> Run from repository root (`research-writing-skill-main`).
-
-### Plan bootstrap
+## Common Commands
 
 ```bash
-bash scripts/init_plan.sh
+# Bootstrap a paper project's .paper/ memory cards
+python3 scripts/kb_init.py /path/to/paper-project
+
+# Run stage gates (PASS / BLOCKED / DRAFT_ONLY)
+make -C . PROJECT=/path/to/paper-project prepare
+make -C . PROJECT=/path/to/paper-project write
+make -C . PROJECT=/path/to/paper-project review
+make -C . PROJECT=/path/to/paper-project status
+
+# Scan manuscript draft (language + citation style + profile aware)
+python3 scripts/thesis_scan.py chapters/01-intro.md --lang zh --citation-style gbt7714_numeric --profile light
+
+# Verify zero loss of protected facts/formulas/citations after editing
+python3 scripts/protected_diff.py old.md new.md --lock /path/to/paper-project/.paper/lock-terms.txt
+
+# Verify repository integrity & run full script test suite
+python3 scripts/check_integrity.py
+python3 -m unittest discover -s tests -v
 ```
-
-Initialize plan for a specific project directory:
-
-```bash
-bash scripts/init_plan.sh /path/to/project
-```
-
-PowerShell:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/init_plan.ps1
-```
-
-### Style/lint-like checks for markdown output
-
-```bash
-bash scripts/style_check.sh chapters/01-introduction.md
-```
-
-PowerShell:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/style_check.ps1 -FilePath chapters/01-introduction.md
-```
-
-### Literature search utility
-
-```bash
-python scripts/scholar_search.py "deep learning" --sources crossref --year 2020-2024 --limit 20
-```
-
-Export BibTeX:
-
-```bash
-python scripts/scholar_search.py "transformer attention" --format bibtex --output refs.bib
-```
-
-### PDF parsing utility
-
-```bash
-python scripts/pdf_parser.py paper.pdf --sections --json output.json
-```
-
-### Test/verification status
-
-There is no dedicated unit-test framework in this repository. Validation is script-level:
-- run `style_check` on modified markdown outputs
-- run `scripts/check_skill_integrity.ps1` after skill workflow edits
-- run `scripts/research_quality_gate.ps1 -ProjectPath <paper-project>` on manuscript workspaces
-- run target Python scripts with representative inputs to verify behavior
-
-## Important references
-
-- `README.md` / `README_EN.md` — user-facing positioning, workflow, and platform support.
-- `SKILL.md` — legacy/main entry for compatible runtimes.
-- `AGENTS.md` and `GEMINI.md` — platform-specific skill-loading entry points.
-
-## Notes on instruction files
-
-No `.cursorrules`, `.cursor/rules/`, or `.github/copilot-instructions.md` were found in this repository at the time of writing this file.

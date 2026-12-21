@@ -1,109 +1,46 @@
 ---
 name: evidence-driven-writing
-description: Use when writing or revising Introduction, Related Work, background, literature synthesis, or any section where references must drive claims
+description: Use when writing or revising Introduction, Related Work, background, literature synthesis, or any section where references and verified evidence must drive claims
 ---
 
-# Evidence-Driven Writing
+# 证据驱动写作（Evidence-Driven Writing）
 
-This skill turns a literature pool into manuscript argument. It is required for Introduction, Related Work, and any background section with citations.
+本技能将“文献池与知识库证据”转化为有因果推进的学术论证，适用于引言（Introduction）、相关工作（Related Work）、研究现状与独立综述。
 
-## Hard Gate
+## 1. 准备门槛（按 `gate_profile` 分档）
 
-Do not write the section until an evidence map and paragraph blueprint exist.
+- **`light` 档**：写前须在 `<PROJECT>/.paper/source-pool.md`（或 `.paper/kb-index.md`）确认可核验来源与对应论点映射，绝不凭记忆编造引用。
+- **`strict` 档**：写前须额外落盘 `.paper/blueprints/<section>-blueprint.md`（逐段写明 Role / Main claim / Evidence IDs / Transition / Forbidden content），通过准备门禁后再起草正文。
 
-Required artifacts:
+## 2. 证据四分级与表达校准
 
-- `refs/evidence-map.md` or `plan/evidence-map.md`
-- `plan/chapter-blueprints/<section>-blueprint.md`
-- `plan/review/evidence-coverage.md`
+每条拟写入正文的论断按证据支撑强度归类（决定措辞与备注，不在正文贴标签）：
+1. **已核实一手证据（Verified）**：已读取原文、官方数据表或经 `scripts/verify_literature.py` 核验的文献事实 → 直接客观陈述并挂引。
+2. **作者转述/摘要级证据（Author-reported）**：仅读到题录或摘要 → 严格限定在摘要层级陈述，不外推未读到的实验参数或子结论，并在 `.paper/source-pool.md` 标记待读全文。
+3. **机制推断（Interpretation）**：基于前人现象提出的解释或假设 → 使用克制限定语气（“可能源于……”“在……条件下表现为……”），不写成已证事实。
+4. **缺失或冲突证据（Missing / Conflicting）**：两篇文献结论相左或关键出处缺失 → 写 `[REF_NEEDED: ...]` 或显式交待分歧条件，绝不擅自折中、挑边或编造文献。
 
-## Evidence Map
+## 3. 机制轴网格（反逐篇罗列核心方法）
 
-Create one row per usable source:
+综述和相关工作最常见的失败是“张三（2020）做了 A；李四（2021）做了 B”的读书笔记式流水账（会被 `thesis_scan.py` 的 `w09` 捕获）。起草前按以下步骤重构：
+1. 从本文的核心贡献反推出 **2–4 条机制/理论/方法轴**（如：背景建模方式、特征提取尺度、识别假设、数据依赖条件）；
+2. 将同类代表性文献按轴归组，横向比较它们在各轴上的真实做法、适用前提与失效边界；
+3. **只陈述前人做了什么及其适用边界**；若要写“X 忽略了/未能处理 Y”，必须确认 X 原文确实如此，而非主观臆断；
+4. **删引文压力测试（Citation-Removal Test）**：把段落里的 `[1]` / `[@key]` 临时删掉，剩下的文字仍应是一段逻辑严密的递进论证，而不是残缺的主谓句拼盘。
 
-| Source ID | Citation | Source type | Abstract-level finding | Usable fact | Supported claim | Citation slot | Risk |
-|---|---|---|---|---|---|---|---|
+## 4. 引言与相关工作叙事链路
 
-Rules:
+### 引言标准推进链
+1. **问题情境与具体约束**：直接切入真实对象/科学难题，戒“随着科技飞速发展”类宏大空话；
+2. **已有技术/理论路线谱系**：按机制轴归类代表性研究；
+3. **瓶颈链条（Bottleneck Cascade）**：交代各路线解决了什么、在何种条件下暴露出什么共性局限；
+4. **本文定位与核心切入点**：针对上述未解矛盾，引出本文方法/理论视角；
+5. **贡献概述与结构收束**：自然交代 2–3 条具体可验证贡献（不以冗长章节目录替代缺口论证）。
 
-- Use the user's literature pool first.
-- Use only information present in title, abstract, DOI metadata, or user-provided notes unless full text is available.
-- One citation must support one concrete claim, not a vague field statement.
-- Mark weak or indirect support as `Risk: indirect`.
+### 相关工作段落骨架
+每段围绕 1 条主题轴组织：`主题界定 → 2–4 篇代表性研究对比综合 → 共性适用边界 → 向下一轴或本文方案的逻辑过渡`。若某段可以无损拆成 Excel 表格的逐行摘要，说明它还不是合格的学术综述正文。
 
-## Paragraph Blueprint
-
-For each paragraph, define:
-
-```markdown
-### Paragraph N
-- Role: context / method landscape / limitation / gap / contribution
-- Main claim:
-- Evidence IDs:
-- Contrast or transition:
-- Forbidden content:
-```
-
-Only after the blueprint is complete may manuscript prose be written.
-
-## Introduction Pattern
-
-A publishable technical Introduction usually follows this chain:
-
-1. Application context and why the problem matters, supported by foundational or survey citations.
-2. Existing technical routes, grouped by method family rather than by paper list.
-3. Bottleneck cascade: what each route solves and what remains unsolved.
-4. Specific research gap that the proposed method can realistically address.
-5. Contributions written as prose or a short list only if the target style allows it.
-
-For computer science / engineering SCI drafts, integrate the most relevant related-work synthesis into the Introduction unless the locked outline explicitly requires a standalone Related Work chapter. The section must read as an argument: field pressure, existing routes, unresolved bottleneck, proposed position, and contribution boundary.
-
-Do not end the Introduction with a long mechanical chapter map. One concise manuscript-organization paragraph is enough.
-
-## Related Work Pattern
-
-Organize by theme, not by chronological paper dump:
-
-- Theme opening: define the method family or research stream.
-- Evidence synthesis: compare 2-4 sources in the same paragraph.
-- Critical boundary: state what the theme does not solve.
-- Bridge: explain why the next theme or the proposed method is needed.
-
-## Body Contamination Firewall
-
-User requirements and process notes must not enter manuscript text. Phrases such as "write naturally", "avoid generic wording", "discussion prompt", "fill later", "user should replace", and "this section is a template" belong in plan files, never in chapters.
-
-Compression is not deletion. When shortening, preserve the claim, evidence, method condition, and limitation.
-
-## Anti-Enumeration & Citation Integrity Gate
-
-Literature-driven sections fail review if they read like a sequence of source notes or semicolon-separated author lists. Each paragraph must synthesize at least two of the following:
-
-- a physical or data problem condition;
-- a method family and its core mechanism;
-- a shared bottleneck across multiple studies;
-- a direct causal bridge to the proposed method;
-- a citation-backed applicability boundary.
-
-Citation accuracy rules:
-- Verify every citation's exact scope against the reading notes or original abstract before attributing a method or case detail; never attach a survey or robust-statistics reference to an unrelated algorithm, and never invent unverified event magnitudes or waveform details.
-- For Chinese theses and journals following GB/T 7714 sequential numbering, assign citation numbers `[1], [2], ...` strictly in order of first appearance in the manuscript body, and verify that every reference in the bibliography matches its exact in-text slot.
-- Never write ungrounded claims like "many studies show..." without an immediate traceable citation `[x]`.
-
-If a paragraph can be converted into a table row without losing meaning, it is not yet manuscript prose.
-
-## Evidence Classes & Mechanism Grid (v4)
-
-Four evidence classes per claim: **verified** (read material supports), **author-reported** (stated, unchecked), **interpretation** (hypothesis; hedge), **missing/conflicting** (`[MISSING: ...]` + memo; never average/pick/smooth). Classes decide wording and memo, not paper labels.
-
-Mechanism-axis grid (internal, memo): choose 2–4 design axes from the contribution; rows = closest works, columns = axes, cells = what that work actually does on that axis + citation; unknown cells stay empty. Write by axis, not by paper; contrast with mechanism facts, not adjectives; link each design choice to the limitation it answers.
-
-Grounding: describe what prior work does, not what it lacks; "X lacks/ignores" needs evidence from X; title/abstract-only → describe at that level + memo verify. Parallel factual contrast needs no disclaimer.
-
-Citation-removal test: temporarily remove citations; remaining prose must still read as cumulative argument, not a list of study summaries.
-
-Citation numbering: draft with stable keys `[@refNN]`; freeze with scripts/cite_number.py (first-appearance GB/T order + bibliography). Protected spans byte-identical via scripts/protected_diff.py.
-
-## GPR Sample
-
-For a reusable example of literature-driven argument structure extracted from the user's GPR passage, read `references/gpr-introduction-example.md`. Use it as a pattern, not as content for unrelated papers.
+## 5. 引文编号与正文防火墙
+- **稳定键起草**：采用顺序编码制（`gbt7714_numeric` / `ieee_numeric`）时，起草期统一用 `[@key]` 对应 `<PROJECT>/.paper/refs.json`，定稿用 `scripts/cite_number.py` 按首次出现顺序自动赋号并生成参考文献表；采用 `apa7` / `author_year` / `mla9` / `chicago18` / `footnote` 时严格按 `tracks/` 对应规范执行。
+- **禁止无出处泛指**：避免“大量研究表明……”“众多学者指出……”后不挂具体引文。
+- **正文污染防火墙**：不把“按机制轴组织”“此处需补充两篇文献”等过程提示混入正文；可用示例见 `skills/evidence-driven-writing/references/gpr-introduction-example.md`（仅借鉴论证结构，严禁套用其领域内容）。

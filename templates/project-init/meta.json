@@ -1,0 +1,19 @@
+{
+  "title": "<REPLACE: 论文题目 / Paper Title>",
+  "mode": "project",
+  "lang": "zh",
+  "genre": "journal_conf",
+  "discipline": "stem",
+  "citation_style": "gbt7714_numeric",
+  "gate_profile": "light",
+  "output_target": "markdown",
+  "outline_confirmed": false,
+  "target_chars": 8000,
+  "draft_paths": [
+    "chapters/*.md"
+  ],
+  "kb_roots": [
+    "."
+  ],
+  "notes": "mode: quick|project; lang: zh|en; genre: journal_conf|thesis|review|proposal; discipline: stem|medical|law|hss_empirical|hss_humanities; citation_style: gbt7714_numeric|ieee_numeric|apa7|mla9|chicago18|author_year|footnote; gate_profile: strict|light; output_target: markdown|docx|latex"
+}

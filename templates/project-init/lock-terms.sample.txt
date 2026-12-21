@@ -1,0 +1,5 @@
+# 项目保护术语锁定表样例（复制到 <PROJECT>/.paper/lock-terms.txt 后按你的论文填写）
+# 每行一个不可被改写器擅自替换的核心专有名词、数据集名、模型名或缩写；以 # 开头的行会被忽略。
+SampleModel-Net
+Dataset-Alpha
+F1-score

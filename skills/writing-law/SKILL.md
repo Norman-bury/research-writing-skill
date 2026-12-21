@@ -142,9 +142,9 @@ Richard A. Posner, "The Decline of Law as an Autonomous Discipline", Harvard Law
 - 比较法上的经验显示...
 
 **得出结论**
-- 综上所述
-- 基于以上分析
-- 由此可见
+- 基于上述规范分析
+- 据此可认定
+- 结合前述解释路径
 
 ## 五、法学研究方法
 

@@ -2,12 +2,17 @@
 .DS_Store
 Thumbs.db
 
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
 # Local temporary files
 *.tmp
 *.temp
 
-# Local planning artifacts (optional, keep plan-template)
+# Local project state & scratch directories (keep templates/project-init/)
+.paper/
+.workflow/
 plan/
-
-# Local draft image sources (optional)
 assets/source-images/

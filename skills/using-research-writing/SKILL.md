@@ -1,137 +1,109 @@
 ---
 name: using-research-writing
-description: Use when starting any research writing task - establishes workflow and routes to appropriate skills
+description: Use when starting any research writing task - establishes workflow, gate profile (strict/light), and routes across languages, genres, disciplines, KB grounding, and de-AI polishing
 ---
 
 <SUBAGENT-STOP>
-如果你是作为子代理被派发执行特定任务，跳过此技能。
+如果你是作为子代理被派发执行特定只读核验、冷读或盲评任务，跳过此入口路由技能，直接按主代理给定的任务范围执行。
 </SUBAGENT-STOP>
 
-<EXTREMELY-IMPORTANT>
-当用户提出任何与论文写作相关的任务时，你必须调用相应的技能。
+# 科研写作入口路由（Using Research Writing）
 
-如果你认为有哪怕 1% 的可能性某个技能适用于当前任务，你必须调用该技能。
+当用户提出任何与学术论文写作、修改、翻译、去 AI 味、文献综述、图表、审稿回复或学位论文合稿相关的任务时，按本入口完成快速分流，再加载对应技能。
 
-这不是建议，是强制要求。不允许跳过流程直接写作。不允许找任何借口。
-</EXTREMELY-IMPORTANT>
+## 1. 指令优先级
+1. **用户明确指令**（直接请求、项目规则文件）最高优先。
+2. **本技能体系规范**（路由、事实与引文零编造底线、保护跨度不变）次之。
+3. **默认通用行为**最低。
 
-## 指令优先级
+## 2. 第一步：判定任务模式与门禁档位
 
-科研写作技能会覆盖默认系统提示行为，但**用户指令始终优先**：
+### A. 快车道（`mode: quick`） vs 工程项目（`mode: project`）
+- **进入 `quick` 快车道**（**无需**建 `.paper/` 或跑完整头脑风暴）：
+  - 单段/单节润色或去 AI 味；
+  - 单段中文素材重构为英文学术表达；
+  - 快速拟定提纲、审稿意见单条回复、图题表题优化或格式诊断。
+  - 若当前目录已存在 `.paper/voice-profile.md` 或 `.paper/core-facts.md`，仍顺手读取以对齐语体与术语；不存在则直接执行，不强行建表。
+- **进入 `project` 工程流**（状态统一落盘 `<PROJECT>/.paper/`）：
+  - 整篇小论文、多章硕博学位论文、小论文扩写重组为大论文、独立综述长稿、开题/中期报告或全稿系统返修。
 
-1. **用户明确指令**（直接请求、CLAUDE.md、AGENTS.md 中的设置）— 最高优先级
-2. **科研写作技能** — 覆盖默认系统行为
-3. **默认系统提示** — 最低优先级
+### B. 两档门禁开关（`gate_profile: strict | light`）
+在 `<PROJECT>/.paper/meta.json` 中显式记录 `gate_profile`（用户未指定时，旗舰模型默认 `light`，轻量/小参数模型或用户要求强门禁时设为 `strict`）：
 
-如果用户说"不需要讨论直接写"，你可以简化流程，但仍需记录到 plan/。
+| 机制 / 产物 | `light` 档（旗舰模型推荐） | `strict` 档（轻量模型强约束） |
+| :--- | :--- | :--- |
+| `.paper/meta.json` | 必需（锁定语种/体裁/学科/引用/档位） | 必需 |
+| `.paper/core-facts.md`（L0 事实术语卡） | **必需**（防长程遗忘与口径漂移） | **必需** |
+| `.paper/kb-index.md`（L1 按章知识库索引） | **必需**（带 `T1/T2/T3/T0` 信任分层） | **必需** |
+| `.paper/chapter-memory.md`（L2 滚动跨章记忆） | **必需**（每章写完追加 6–10 行） | **必需** |
+| `.paper/voice-profile.md`（知识库风格锚点） | 默认推荐（用户有范文/旧稿时必建） | 默认推荐 |
+| `thinking-map.md` / `source-pool.md` | 推荐（有结构化 KB 时可一步合成） | **强制要求** |
+| 任务包 / 段落蓝图 / provenance / 能力审计 | **跳过（免流程税）** | **强制要求** |
+| 多轮头脑风暴仪式 | 用户已有清晰资料库时 1 轮汇总确认即可 | 逐项确认，未确认大纲前阻塞 |
+| 客观硬底线脚本（`thesis_scan` 硬闸、`cite_number`、`protected_diff`） | **始终执行**（不放松事实与格式底线） | **始终执行**（扩大拦截面至全部单见项） |
 
-## 如何访问技能
+## 3. 第二步：三维正交分流（语言 × 体裁 × 学科）
 
-**在 Claude Code 中：** 使用 `Skill` 工具。调用技能时，其内容会被加载并呈现给你 — 直接遵循即可。
+1. **语言轨道 (`lang`)**：
+   - 仅当用户显式指定英文、给英文投稿目标（SCI/SSCI/EI/IEEE/ACM/Nature/ACL/NeurIPS/CVPR 等）或要求中译英重构时取 `en` → 加载 `tracks/en/README.md`；其余默认 `zh` → 加载 `tracks/zh/README.md`。
+   - **用户输入语言 ≠ 论文正文语言**（中文提问写英文论文完全正常）。
+2. **体裁 (`genre`)**：
+   - 期刊/会议小论文 → `genres/journal-conf.md`
+   - 硕博学位大论文（含小论文转大论文）→ `genres/thesis.md`
+   - 独立综述（Survey / Systematic Review）→ `genres/review.md`
+   - 开题/中期报告 → `genres/proposal.md`
+3. **学科范式 (`discipline`)**：
+   - 理工 / CS / 地学 / 工程 → `disciplines/stem.md`
+   - 医学 / 临床 / 生信 → `disciplines/medical.md`（+ `skills/writing-medical/SKILL.md`）
+   - 法学 → `disciplines/law.md`（+ `skills/writing-law/SKILL.md`）
+   - 社科实证 → `disciplines/hss-empirical.md`（+ `disciplines/hss-guides/`）
+   - 人文思辨 → `disciplines/hss-humanities.md`（+ `skills/writing-humanities/SKILL.md`）
 
-**在 Cursor 中：** 技能通过会话启动 hook 自动加载。使用 `Skill` 工具调用其他技能。
-
-**在 Codex 中：** 技能通过符号链接加载。参考 `.codex/INSTALL.md`。
-
-**在 OpenCode 中：** 使用原生 `skill` 工具：`use skill tool to load research-writing/brainstorming-research`
-
-## 核心规则
-
-**在任何响应或行动之前，先调用相关技能。** 即使只有 1% 的可能性某个技能适用，你也应该调用它检查。
-
-**中型或整篇论文任务必须先调用 `paper-orchestration`。** 中型任务包括：影响多个段落、一个以上小节、任一章节、文献论证链、实验/图表设计、或任何已出现质量失败的返工任务。`paper-orchestration` 负责阶段判断、任务包、子代理分发、两阶段 review 与 capability-use audit（能力使用审计）。
+## 4. 任务与技能映射
 
 ```dot
 digraph skill_flow {
     "用户消息" [shape=doublecircle];
-    "是否论文写作相关?" [shape=diamond];
-    "是否中型/整篇任务?" [shape=diamond];
+    "模式判定: quick 或 project?" [shape=diamond];
+    "调用 academic-deai / 对应单点技能" [shape=box];
     "调用 paper-orchestration" [shape=box];
-    "已完成头脑风暴?" [shape=diamond];
-    "调用 brainstorming-research" [shape=box];
-    "根据任务调用对应技能" [shape=box];
-    "执行任务" [shape=box];
-    "更新 plan/progress.md" [shape=box];
-    "询问用户确认" [shape=doublecircle];
+    "是否已有知识库/旧稿?" [shape=diamond];
+    "调用 kb-grounding 建 .paper/ 4卡" [shape=box];
+    "调用 brainstorming-research 锁定结构" [shape=box];
+    "按章调用 writing-chapters + 学科/体裁包" [shape=box];
+    "运行 gate.py / academic-deai / peer-review" [shape=box];
+    "更新 .paper/chapter-memory.md 与用户确认" [shape=doublecircle];
 
-    "用户消息" -> "是否论文写作相关?";
-    "是否论文写作相关?" -> "是否中型/整篇任务?" [label="是"];
-    "是否论文写作相关?" -> "执行任务" [label="否，普通问题"];
-    "是否中型/整篇任务?" -> "调用 paper-orchestration" [label="是"];
-    "是否中型/整篇任务?" -> "已完成头脑风暴?" [label="否"];
-    "调用 paper-orchestration" -> "已完成头脑风暴?";
-    "已完成头脑风暴?" -> "根据任务调用对应技能" [label="是"];
-    "已完成头脑风暴?" -> "调用 brainstorming-research" [label="否"];
-    "调用 brainstorming-research" -> "根据任务调用对应技能";
-    "根据任务调用对应技能" -> "执行任务";
-    "执行任务" -> "更新 plan/progress.md";
-    "更新 plan/progress.md" -> "询问用户确认";
+    "用户消息" -> "模式判定: quick 或 project?";
+    "模式判定: quick 或 project?" -> "调用 academic-deai / 对应单点技能" [label="quick 快车道"];
+    "模式判定: quick 或 project?" -> "调用 paper-orchestration" [label="project 工程流"];
+    "调用 paper-orchestration" -> "是否已有知识库/旧稿?";
+    "是否已有知识库/旧稿?" -> "调用 kb-grounding 建 .paper/ 4卡" [label="是"];
+    "是否已有知识库/旧稿?" -> "调用 brainstorming-research 锁定结构" [label="否"];
+    "调用 kb-grounding 建 .paper/ 4卡" -> "调用 brainstorming-research 锁定结构";
+    "调用 brainstorming-research 锁定结构" -> "按章调用 writing-chapters + 学科/体裁包";
+    "按章调用 writing-chapters + 学科/体裁包" -> "运行 gate.py / academic-deai / peer-review";
+    "运行 gate.py / academic-deai / peer-review" -> "更新 .paper/chapter-memory.md 与用户确认";
 }
 ```
 
-## Red Flags（停止并检查）
+| 任务类型 | 路由目标 |
+| :--- | :--- |
+| 整篇 / 多章 / 大论文 / 返修编排 | `paper-orchestration` |
+| 梳理本地文献/实验/笔记/旧稿并提取个人风格 | `kb-grounding` |
+| 新论文立项、定大纲与初始化 `.paper/` | `brainstorming-research` |
+| 去 AI 味、降重降机械感、中英学术润色 | `academic-deai`（主执行）+ `writing-core`（写作底线） |
+| 中译英学术重构 / 快捷提示词 | `academic-deai` + `tracks/en/README.md`（参考 `prompts-collection`） |
+| 引言 / 相关工作 / 研究现状 | `evidence-driven-writing` + `literature-review` |
+| 逐章正文起草 | `writing-chapters` + 对应 `genres/` + `disciplines/` |
+| 实验设计、结果表与模拟数据边界 | `experiment-results-planning` |
+| Python 数据图 / 架构流程图 | `figures-python` / `figures-diagram` |
+| 整稿四遍审、冷读与审稿回复 | `peer-review` + `verification` |
+| 统计分析 / LaTeX / 环境配置 | `statistical-analysis` / `latex-output` / `environment-setup` |
 
-这些想法意味着你在找借口 — 停下来：
-
-| AI 的想法 | 正确做法 |
-|-----------|----------|
-| "用户说得很清楚了，直接开始写" | 必须先完成 brainstorming-research |
-| "这只是修改一小段" | 检查是否有 plan/，没有则先创建 |
-| "先写一段看看效果" | 必须先确认论文类型和章节结构 |
-| "用户很着急，跳过讨论" | 流程可以加速，但不能跳过关键确认 |
-| "这是简单任务，不需要 plan" | 任何写作任务都需要 plan 记录 |
-| "我知道怎么写论文" | 必须按用户选择的类型和结构写 |
-| "先把内容写完再说格式" | 格式在 brainstorming 阶段确定 |
-| "这章内容很简单，不用确认" | 每章写完都必须让用户确认 |
-| "文献我可以补充一些" | 绝不编造文献，必须可追溯 |
-| "我记得这个技能的内容" | 技能会更新，必须重新读取当前版本 |
-
-## 门禁与三态（v4）
-
-任何写作任务先过 `make -C <skill> PROJECT=<项目> prepare|write|review|status`：prepare 需 meta.json（lang/discipline/outline_confirmed）+ thinking-map + evidence-map；write 过 thesis_scan 硬闸 + cite_number；review 需冷读包 + 四遍审报告；status 只报 PASS/BLOCKED/DRAFT_ONLY。检查失败改正文，不改检查。中英文分轨：meta.lang=zh/en 决定 craft/prose-tells 与节奏分册。正文主代理写，子代理仅独立审/核验。
-
-## 技能路由
-
-| 任务类型 | 调用技能 |
-|----------|----------|
-| 中型任务 / 整篇论文 / 多章节协作 / 质量返工 | paper-orchestration |
-| 开始新论文 / 确定选题 / 第一次对话 | brainstorming-research |
-| 引言 / 相关工作 / 背景综述 / 文献驱动段落 | evidence-driven-writing + literature-review |
-| 写某一章节 | writing-chapters |
-| 文献综述 | literature-review |
-| 实验设计 / 结果章节 / mock 数据 / 表格方案 | experiment-results-planning |
-| 画图 / 数据可视化 | figures-python |
-| 流程图 / 架构图 | figures-diagram |
-| 自审 / 检查 / 投稿准备 | peer-review |
-| 统计分析 | statistical-analysis |
-| LaTeX 输出 / 模板使用 | latex-output |
-| 环境配置 / 安装问题 | environment-setup |
-| 翻译 / 润色 / 去AI化 | prompts-collection |
-
-## 技能优先级
-
-当多个技能可能适用时，按以下顺序：
-
-1. **流程技能优先**（brainstorming-research）— 决定如何开始任务
-2. **实现技能其次**（writing-chapters、literature-review 等）— 指导具体执行
-
-"帮我写论文" → 先 paper-orchestration，再 brainstorming-research，再 writing-chapters
-"写第三章" → 检查是否已完成 brainstorming，是则直接 writing-chapters
-
-"优化整篇初稿" → 先 paper-orchestration，生成任务包和能力使用审计，再分派章节或图表任务
-
-## 技能类型
-
-**严格型**（brainstorming-research、writing-chapters）：必须严格遵循，不得跳过步骤。
-
-**灵活型**（prompts-collection、figures-diagram）：可根据上下文调整。
-
-技能本身会说明属于哪种类型。
-
-## 用户指令
-
-用户指令说的是"做什么"，不是"怎么做"。"写第一章"或"帮我润色"不代表跳过工作流。
-
-## 任务收尾
-
-中型及以上任务完成前必须写入 capability-use audit（能力使用审计），记录应使用的技能、实际使用的技能、已消费资料、未使用资料及原因、产物、验证命令和剩余风险。缺少审计时，不得声称任务完成。
+## 5. 不可妥协的红线
+- **绝不编造文献、DOI、法条、实验数字或统计显著性**。
+- **门禁三态只认脚本输出**：`make -C <skill> PROJECT=<项目> prepare|write|review|status` 输出 `PASS` / `BLOCKED` / `DRAFT_ONLY`，不得口头宣称“已完成”替代脚本验证。
+- **正文零过程污染**：审稿回复口吻、提示词要求、编辑清单与 `deai-audit` 审计表严禁写入论文正文文件。
+- **正文由主代理写**：不把整章语义写作外包给无跨章记忆的子代理；子代理仅承担独立冷读、盲评、文献核验等隔离评审任务。
+- **strict 档收尾**：`strict` 档中型/整篇任务完成前须在 `.paper/progress.md` 写入 `capability-use audit`；`light` 档只需更新 `.paper/chapter-memory.md` 与 `gate.py` 状态即可。

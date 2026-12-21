@@ -101,12 +101,12 @@ Yulin Xu and Chaojun Ouyang (2024). CAS Landslide Dataset...
 - [ ] 生成证据-论点映射（evidence-claim map）
 - [ ] 标注每条文献的引用位置（citation slot）
 - [ ] 撰写综述初稿
-- [ ] 检查所有引用的真实性
-- [ ] 更新 plan/progress.md
+- [ ] 核验核心文献真实性（`scripts/verify_literature.py` 或用户核实题录）并登记至 `.paper/source-pool.md`
+- [ ] 更新 `.paper/progress.md` 与 `.paper/chapter-memory.md`
 
-## 0. 文献到正文的硬门控
+## 0. 文献到正文的证据映射门控
 
-文献检索不是交付终点。写 Introduction、Related Work、研究现状前，必须把文献转成证据-论点映射：
+文献检索不是交付终点。写 Introduction、Related Work、研究现状或独立综述前，必须把文献转成证据-论点映射并记入 `.paper/source-pool.md`：
 
 ```markdown
 | Source ID | Citation | Abstract-level finding | Usable fact | Supported claim | 引用位置 / citation slot | Risk |
