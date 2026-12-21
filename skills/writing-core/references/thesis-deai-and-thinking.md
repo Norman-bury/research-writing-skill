@@ -10,6 +10,8 @@
 
 ## 二、证据与引用
 - 四类证据：verified / author-reported / interpretation / missing；missing 用 `[MISSING: 具体缺什么]` + 备忘录，不猜不平均不挑好看数字。
+- **修订保信息（含命名实体）**：新句保留旧句每个具体事实与命名实体（台站名、分量、日志/事件数、清洗步骤、算法名）；更顺但更空=更差。用 `protected_diff.py --lock references/lock-terms.txt` 校验术语/数字零损伤；综合文献时不得为连贯而压缩掉作者归属与算法细节（盲评 case1 教训）。
+- 综合时的论断校准：由文献归纳出的结论不得超出所引证据（盲评 case1 NEW 曾"略超所示证据"）；归纳句加限定或补引用。
 - 起草用稳定 key `[@refNN]`；定稿 cite_number.py 按首次出现赋 GB/T 顺序编号；保护跨度（数字/引文/公式/术语）字节级不变（protected_diff）。
 - 正文谈研究，备忘录谈草稿；局限只在限制处+Limitations 段各一次。
 
