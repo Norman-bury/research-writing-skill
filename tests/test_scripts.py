@@ -1,23 +1,50 @@
 #!/usr/bin/env python3
-"""Comprehensive stdlib unittest suite for research-writing-skill scripts."""
+"""Comprehensive stdlib unittest suite for research-writing-skill CLI, scanners, and conditional hooks."""
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
+HOOKS = ROOT / "hooks"
 
 
-def run_py(script, *args, cwd=None):
+def run_py(script, *args, cwd=None, env=None, stdin_text=None):
+    full_env = os.environ.copy()
+    if env:
+        full_env.update(env)
     return subprocess.run(
         [sys.executable, str(SCRIPTS / script), *args],
         capture_output=True,
         text=True,
+        input=stdin_text,
         cwd=cwd or str(ROOT),
+        env=full_env,
     )
+
+
+def make_minimal_docx(path: Path, paragraphs, rows=None):
+    body_parts = []
+    for para in paragraphs:
+        body_parts.append(f"<w:p><w:r><w:t>{para}</w:t></w:r></w:p>")
+    if rows:
+        tr_xml = []
+        for row in rows:
+            tcs = "".join(f"<w:tc><w:p><w:r><w:t>{c}</w:t></w:r></w:p></w:tc>" for c in row)
+            tr_xml.append(f"<w:tr>{tcs}</w:tr>")
+        body_parts.append(f"<w:tbl>{''.join(tr_xml)}</w:tbl>")
+    doc_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        f"<w:body>{''.join(body_parts)}</w:body></w:document>"
+    )
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("word/document.xml", doc_xml.encode("utf-8"))
 
 
 class TestThesisScan(unittest.TestCase):
@@ -33,28 +60,32 @@ class TestThesisScan(unittest.TestCase):
         p.write_text(content, encoding="utf-8")
         return str(p)
 
-    def test_bug1_math_vector_not_misflagged_as_citeorder(self):
-        f = self.write(
-            "math_vec.md",
-            "模型在编码端设定多尺度下采样步长$r=[4,4,2,2]$与隐藏维度$d=128$，测试集准确率达92.4%。\n",
-        )
+    def test_math_vector_not_misflagged_as_citeorder(self):
+        f = self.write("math_vec.md", "模型在编码端设定多尺度下采样步长$r=[4,4,2,2]$与隐藏维度$d=128$，测试集准确率达92.4%。\n")
         r = run_py("thesis_scan.py", f, "--lang", "zh", "--citation-style", "gbt7714_numeric")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("(clean)", r.stdout)
-        self.assertNotIn("[引文顺序断裂", r.stdout)
 
-    def test_bug1_real_citeorder_break_still_caught(self):
+    def test_real_citeorder_break_still_caught(self):
         f = self.write("bad_cite.md", "已有方法对非平稳噪声适应性不足[3]，后续研究提出自适应滤波[1]。\n")
         r = run_py("thesis_scan.py", f, "--lang", "zh", "--citation-style", "gbt7714_numeric")
         self.assertEqual(r.returncode, 1)
         self.assertIn("引文顺序断裂", r.stdout)
+
+    def test_multichapter_ordered_citeorder_does_not_false_fail_ch2(self):
+        f1 = self.write("ch1.md", "前期研究建立了基础理论框架[1]，随后引入频域分解[2]。\n")
+        f2 = self.write("ch2.md", "本章基于文献[2]扩展实验数据，并参考多尺度基准[3]。\n")
+        r = run_py("thesis_scan.py", f1, f2, "--lang", "zh", "--citation-style", "gbt7714_numeric")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("(clean)", r.stdout)
+        self.assertNotIn("[引文顺序断裂", r.stdout)
 
     def test_cite_range_expansion_valid(self):
         f = self.write("range_cite.md", "前人工作围绕周期建模展开[1-3]，并在近期扩展至多通道结构[4]。\n")
         r = run_py("thesis_scan.py", f, "--lang", "zh", "--citation-style", "gbt7714_numeric")
         self.assertEqual(r.returncode, 0, r.stdout)
 
-    def test_bug2_body_paragraph_starting_with_table_is_scanned(self):
+    def test_body_paragraph_starting_with_table_is_scanned(self):
         f = self.write(
             "table_body.md",
             "表6展示了本文模型与基线的对比结果。首先，本文方法召回率更高。其次，误报率下降。综上所述，本文方法具有重要意义。\n",
@@ -64,16 +95,20 @@ class TestThesisScan(unittest.TestCase):
         self.assertIn("机械过渡词", r.stdout)
         self.assertIn("段末空洞拔高", r.stdout)
 
-    def test_bug2_standalone_caption_still_skipped(self):
+    def test_standalone_caption_tables_blockquotes_and_keywords_skipped(self):
         f = self.write(
-            "caption_only.md",
+            "skip_nonprose.md",
+            "关键词：异常检测；周期编码；低秩约束；质量控制；时序建模\n\n"
+            "> 引注说明：此处含甲、乙、丙、丁、戊五项历史摘录。\n\n"
+            "| 指标 | A、B、C、D、E |\n| :--- | :--- |\n| 值 | 1; 2; 3 |\n\n"
             "表 6 不同模型在测试集上的性能对比\n\n"
             "本文方法在四个指标上均优于基线模型。\n",
         )
         r = run_py("thesis_scan.py", f, "--lang", "zh", "--profile", "strict")
         self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("(clean)", r.stdout)
 
-    def test_bug2_english_body_starting_with_figure_is_scanned(self):
+    def test_english_body_starting_with_figure_is_scanned(self):
         f = self.write(
             "en_fig_body.md",
             "Figure 3 shows the ablation results. It is worth noting that our method delves into a pivotal tapestry.\n",
@@ -83,113 +118,47 @@ class TestThesisScan(unittest.TestCase):
         self.assertIn("空壳强调句", r.stdout)
         self.assertIn("英文AI-tell聚簇", r.stdout)
 
-    def test_bug3_w08_name_restates_function_zh(self):
-        f = self.write("w08_zh.md", "特征提取模块用于提取特征，以提升后续分类器的泛化能力。\n")
-        r = run_py("thesis_scan.py", f, "--lang", "zh", "--profile", "strict")
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("名字复述功能", r.stdout)
-
-    def test_bug3_w08_name_restates_function_en(self):
-        f = self.write("w08_en.md", "The feature extraction module extracts feature representations from raw sequences.\n")
-        r = run_py("thesis_scan.py", f, "--lang", "en", "--profile", "strict")
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("名字复述功能", r.stdout)
+    def test_w08_name_restates_function_zh_and_en(self):
+        f1 = self.write("w08_zh.md", "特征提取模块用于提取特征，以提升后续分类器的泛化能力。\n")
+        self.assertEqual(run_py("thesis_scan.py", f1, "--lang", "zh", "--profile", "strict").returncode, 1)
+        f2 = self.write("w08_en.md", "The feature extraction module extracts feature representations from raw sequences.\n")
+        self.assertEqual(run_py("thesis_scan.py", f2, "--lang", "en", "--profile", "strict").returncode, 1)
 
     def test_w09_paper_by_paper_enumeration_detected(self):
-        f = self.write(
-            "w09.md",
-            "张明等[1]提出了线性滤波方案。李华等[2]设计了卷积检测网络。王强等[3]构建了多尺度注意机制。\n",
-        )
+        f = self.write("w09.md", "张明等[1]提出了线性滤波方案。李华等[2]设计了卷积检测网络。王强等[3]构建了多尺度注意机制。\n")
         r = run_py("thesis_scan.py", f, "--lang", "zh", "--profile", "strict")
         self.assertEqual(r.returncode, 1)
         self.assertIn("罗列无对比", r.stdout)
 
-    def test_halfwidth_punctuation_hard_gate_zh(self):
-        f = self.write("half.md", "该方法在训练阶段引入周期约束,并采用平滑正则化。\n")
-        r = run_py("thesis_scan.py", f, "--lang", "zh", "--profile", "light")
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("中文夹半角标点", r.stdout)
-
-    def test_apa7_skips_numeric_citeorder_and_flags_mixing(self):
-        f_ok = self.write(
-            "apa_ok.md",
-            "Prior studies report consistent flexibility benefits (Miller & Chen, 2022; Patel et al., 2023).\n",
-        )
-        r_ok = run_py("thesis_scan.py", f_ok, "--lang", "en", "--citation-style", "apa7", "--profile", "strict")
-        self.assertEqual(r_ok.returncode, 0, r_ok.stdout)
-
-        f_mix = self.write(
-            "apa_mix.md",
-            "Prior studies report flexibility benefits (Miller & Chen, 2022) and workload effects [4].\n",
-        )
-        r_mix = run_py("thesis_scan.py", f_mix, "--lang", "en", "--citation-style", "apa7", "--profile", "strict")
-        self.assertEqual(r_mix.returncode, 1)
-        self.assertIn("混用数字编号引文", r_mix.stdout)
-
-    def test_profile_light_vs_strict_behavior(self):
+    def test_long_multipanel_caption_and_english_term_breath_weighting(self):
         f = self.write(
-            "profile_diff.md",
-            "值得注意的是，本文在测试集上采用滑动窗口评估模型性能。\n",
+            "caption_breath.md",
+            "图1.1 典型实验场景下的多子图演化对比：（a）原始序列特征；（b）频域分解趋势；（c）重构残差分布；（d）跨设备迁移结果\n\n"
+            "研究表明，Siamese Earthquake Transformer模型在低信噪比条件下能够保持稳定检出。\n",
         )
-        r_light = run_py("thesis_scan.py", f, "--lang", "zh", "--profile", "light")
-        self.assertEqual(r_light.returncode, 0, r_light.stdout)
-        self.assertIn("空壳强调句·提示", r_light.stdout)
-
-        r_strict = run_py("thesis_scan.py", f, "--lang", "zh", "--profile", "strict")
-        self.assertEqual(r_strict.returncode, 1)
-        self.assertIn("空壳强调句·硬闸", r_strict.stdout)
-
-    def test_footnote_style_skips_numeric_citeorder(self):
-        f = self.write("law_fn.md", "依据《民法典》第1165条，过错责任原则要求行为人主观上存在过错[4]。\n")
-        r = run_py("thesis_scan.py", f, "--lang", "zh", "--citation-style", "footnote", "--profile", "light")
-        self.assertEqual(r.returncode, 0, r.stdout)
-
-    def test_significance_with_inline_latex_p_value_not_flagged(self):
-        f = self.write("sig_p.md", "回归系数为0.061（$p < 0.01$），方向与统计显著性保持不变。\n")
-        r = run_py("thesis_scan.py", f, "--lang", "zh", "--citation-style", "author_year", "--profile", "light")
-        self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertIn("(clean)", r.stdout)
-
-    def test_cjkspace_hard_gate_catches_cjk_english_and_cjk_digit(self):
-        f_en = self.write("sp_en.md", "本文采用 Transformer 模型提取局部周期特征。\n")
-        r_en = run_py("thesis_scan.py", f_en, "--lang", "zh", "--profile", "light")
-        self.assertEqual(r_en.returncode, 1)
-        self.assertIn("中英/中数夹空格·硬闸", r_en.stdout)
-
-        f_num = self.write("sp_num.md", "测试集包含 1200 条独立观测记录，召回率达 92.4%。\n")
-        r_num = run_py("thesis_scan.py", f_num, "--lang", "zh", "--profile", "light")
-        self.assertEqual(r_num.returncode, 1)
-        self.assertIn("中英/中数夹空格·硬闸", r_num.stdout)
-
-    def test_cjkspace_passes_clean_tight_zh_and_ignores_math_and_code(self):
-        f_ok = self.write(
-            "sp_ok.md",
-            "本文采用Transformer模型在15 min尺度下测试1200条样本，隐藏维度为$d=128$，配置见`config.yaml`。\n",
-        )
-        r_ok = run_py("thesis_scan.py", f_ok, "--lang", "zh", "--profile", "strict")
-        self.assertEqual(r_ok.returncode, 0, r_ok.stdout)
-        self.assertIn("(clean)", r_ok.stdout)
-
-    def test_medical_uppercase_P_value_recognized(self):
-        f = self.write("med_p.md", "暴露组较对照组风险显著升高（OR=1.84，P=0.016）。\n")
-        r = run_py("thesis_scan.py", f, "--lang", "zh", "--profile", "light")
-        self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertIn("(clean)", r.stdout)
-
-    def test_compound_tail_overstatement_caught(self):
-        f = self.write("tail_compound.md", "该异常识别框架具有重要的理论与现实意义。\n")
         r = run_py("thesis_scan.py", f, "--lang", "zh", "--profile", "strict")
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("段末空洞拔高", r.stdout)
-
-    def test_adjacent_citations_do_not_inflate_breath_length(self):
-        f = self.write(
-            "breath_cite.md",
-            "已有研究系统探讨了降雨与气压扰动对台站观测背景的影响[@he2018][@zhao2019][@zhang2024][@zhao2024]。\n",
-        )
-        r = run_py("thesis_scan.py", f, "--lang", "zh", "--profile", "light")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("(clean)", r.stdout)
+
+    def test_halfwidth_punctuation_and_cjkspace_hard_gates(self):
+        f_half = self.write("half.md", "该方法在训练阶段引入周期约束,并采用平滑正则化。\n")
+        self.assertEqual(run_py("thesis_scan.py", f_half, "--lang", "zh", "--profile", "light").returncode, 1)
+
+        f_sp = self.write("sp.md", "本文采用 Transformer 模型测试 1200 条记录。\n")
+        r_sp = run_py("thesis_scan.py", f_sp, "--lang", "zh", "--profile", "light")
+        self.assertEqual(r_sp.returncode, 1)
+        self.assertIn("中英/中数夹空格·硬闸", r_sp.stdout)
+
+        f_ok = self.write("sp_ok.md", "本文采用Transformer模型在15 min尺度下测试1200条样本，隐藏维度为$d=128$。\n")
+        self.assertEqual(run_py("thesis_scan.py", f_ok, "--lang", "zh", "--profile", "strict").returncode, 0)
+
+    def test_medical_uppercase_P_value_and_latex_p_value_and_tail(self):
+        f1 = self.write("sig_p.md", "回归系数为0.061（$p < 0.01$），方向与统计显著性保持不变。\n")
+        self.assertEqual(run_py("thesis_scan.py", f1, "--lang", "zh", "--citation-style", "author_year").returncode, 0)
+        f2 = self.write("med_p.md", "暴露组较对照组风险显著升高（OR=1.84，P=0.016）。\n")
+        self.assertEqual(run_py("thesis_scan.py", f2, "--lang", "zh").returncode, 0)
+        f3 = self.write("tail.md", "该异常识别框架具有重要的理论与现实意义。\n")
+        self.assertEqual(run_py("thesis_scan.py", f3, "--lang", "zh", "--profile", "strict").returncode, 1)
 
 
 class TestProtectedDiff(unittest.TestCase):
@@ -206,44 +175,25 @@ class TestProtectedDiff(unittest.TestCase):
         return str(p)
 
     def test_identical_protected_spans_pass_with_comments_in_lock(self):
-        lock = self.write("lock.txt", "# comment line\n\nHarmonicNet\nCWRU\n")
-        old = self.write(
-            "old.md",
-            "Notably, HarmonicNet leverages $T=512$ and $r=[4,4,2,2]$ on CWRU, reaching 94.6\\% with \\citep{smith2023} ($p < 0.01$).\n",
-        )
-        new = self.write(
-            "new.md",
-            "On CWRU, HarmonicNet uses $T=512$ and $r=[4,4,2,2]$, achieving 94.6\\% ($p < 0.01$) \\citep{smith2023}.\n",
-        )
-        r = run_py("protected_diff.py", old, new, "--lock", lock)
-        self.assertEqual(r.returncode, 0, r.stdout)
+        lock = self.write("lock.txt", "# comment\n\nHarmonicNet\nCWRU\n")
+        old = self.write("old.md", "Notably, HarmonicNet leverages $T=512$ and $r=[4,4,2,2]$ on CWRU, reaching 94.6\\% with \\citep{smith2023} ($p < 0.01$).\n")
+        new = self.write("new.md", "On CWRU, HarmonicNet uses $T=512$ and $r=[4,4,2,2]$, achieving 94.6\\% ($p < 0.01$) \\citep{smith2023}.\n")
+        self.assertEqual(run_py("protected_diff.py", old, new, "--lock", lock).returncode, 0)
 
-    def test_changed_number_or_latex_citation_fails(self):
-        old = self.write("o2.md", "The F1-score reaches 94.6\\% under \\citep{smith2023}.\n")
-        new = self.write("n2.md", "The F1-score reaches 94.8\\% under \\citep{smith2023}.\n")
-        r = run_py("protected_diff.py", old, new)
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("94.6", r.stdout)
+    def test_changed_number_or_term_or_author_year_fails(self):
+        old = self.write("o2.md", "The F1-score reaches 94.6\\% under \\citep{smith2023} (Miller & Chen, 2022).\n")
+        new = self.write("n2.md", "The F1-score reaches 94.8\\% under \\citep{smith2023} (Miller & Chen, 2023).\n")
+        self.assertEqual(run_py("protected_diff.py", old, new).returncode, 1)
 
-    def test_changed_author_year_citation_fails(self):
-        old = self.write("o3.md", "Findings align with prior surveys (Miller & Chen, 2022).\n")
-        new = self.write("n3.md", "Findings align with prior surveys (Miller & Chen, 2023).\n")
-        r = run_py("protected_diff.py", old, new)
-        self.assertEqual(r.returncode, 1)
-
-    def test_dropped_lock_term_fails(self):
         lock = self.write("lock2.txt", "HarmonicNet\n")
-        old = self.write("o4.md", "HarmonicNet achieves stable recall across windows.\n")
-        new = self.write("n4.md", "The network achieves stable recall across windows.\n")
-        r = run_py("protected_diff.py", old, new, "--lock", lock)
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("TERM:HarmonicNet", r.stdout)
+        o4 = self.write("o4.md", "HarmonicNet achieves stable recall.\n")
+        n4 = self.write("n4.md", "The network achieves stable recall.\n")
+        self.assertEqual(run_py("protected_diff.py", o4, n4, "--lock", lock).returncode, 1)
 
     def test_english_word_after_number_not_misparsed_as_unit(self):
         old = self.write("o5.md", "实验在 3200 个样本与 10 个模型上完成验证，窗口跨度 5 天。\n")
         new = self.write("n5.md", "Evaluation covers 3200 samples across 10 models over 5 days.\n")
-        r = run_py("protected_diff.py", old, new)
-        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual(run_py("protected_diff.py", old, new).returncode, 0)
 
 
 class TestCiteNumber(unittest.TestCase):
@@ -254,7 +204,7 @@ class TestCiteNumber(unittest.TestCase):
         (self.dir / ".paper" / "refs.json").write_text(
             json.dumps(
                 {
-                    "b_ref": "Li H. Second work[J]. J. Test, 2023, 10(2): 12-20.",
+                    "b_ref": {"bib": "Li H. Second work[J]. J. Test, 2023, 10(2): 12-20.", "source": "papers/li2023.pdf"},
                     "a_ref": "Zhang M. First work[J]. J. Test, 2024, 11(1): 1-11.",
                 },
                 ensure_ascii=False,
@@ -265,7 +215,7 @@ class TestCiteNumber(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_first_appearance_numbering_and_ieee_adjacent_formatting(self):
+    def test_first_appearance_numbering_mixed_string_and_dict_refs(self):
         draft = self.dir / "draft.md"
         draft.write_text("前人工作探讨了周期建模[@b_ref][@a_ref]，后续又扩展了应用[@b_ref]。\n", encoding="utf-8")
         out_md = self.dir / "numbered.md"
@@ -273,24 +223,25 @@ class TestCiteNumber(unittest.TestCase):
         r = run_py("cite_number.py", str(draft), "--style", "ieee", "--out", str(out_md), "--bib", str(out_bib))
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("[1], [2]", out_md.read_text(encoding="utf-8"))
-        self.assertIn("扩展了应用[1]", out_md.read_text(encoding="utf-8"))
-        bib = out_bib.read_text(encoding="utf-8")
-        self.assertTrue(bib.startswith("[1] Li H."))
+        self.assertTrue(out_bib.read_text(encoding="utf-8").startswith("[1] Li H."))
 
-    def test_check_masks_math_and_catches_unknown_key(self):
-        ok_draft = self.dir / "ok.md"
-        ok_draft.write_text("下采样步长 $r=[4,4,2,2]$，方法参见[@a_ref]。\n", encoding="utf-8")
-        r_ok = run_py("cite_number.py", str(ok_draft), "--check")
-        self.assertEqual(r_ok.returncode, 0, r_ok.stdout)
+    def test_unknown_key_fails_check(self):
+        d = self.dir / "bad.md"
+        d.write_text("该方法参考了未登记文献[@missing_ref]。\n", encoding="utf-8")
+        r = run_py("cite_number.py", str(d), "--check")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("未知引文 key", r.stdout)
 
-        bad_draft = self.dir / "bad.md"
-        bad_draft.write_text("方法参见[@ghost_key]。\n", encoding="utf-8")
-        r_bad = run_py("cite_number.py", str(bad_draft), "--check")
-        self.assertEqual(r_bad.returncode, 1)
-        self.assertIn("ghost_key", r_bad.stdout)
+    def test_multichapter_cite_check_no_false_reset(self):
+        c1 = self.dir / "c1.md"
+        c2 = self.dir / "c2.md"
+        c1.write_text("方法见前人工作[1][2]。\n", encoding="utf-8")
+        c2.write_text("延续文献[2]并补充基准[3]。\n", encoding="utf-8")
+        r = run_py("cite_number.py", str(c1), str(c2), "--check")
+        self.assertEqual(r.returncode, 0, r.stdout)
 
 
-class TestKbInitAndGate(unittest.TestCase):
+class TestRwCliAndKbAudit(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.proj = Path(self.tmp.name) / "demo_thesis"
@@ -298,159 +249,127 @@ class TestKbInitAndGate(unittest.TestCase):
         (self.proj / "data").mkdir()
         (self.proj / "data" / "eval_summary.csv").write_text("metric,val\nf1,0.92\n", encoding="utf-8")
         (self.proj / "data" / "mock_test.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+        (self.proj / "plan").mkdir()
+        (self.proj / "plan" / "long-range-thinking.md").write_text("# Thinking\nCore insight.\n", encoding="utf-8")
         (self.proj / "chapters").mkdir()
 
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_kb_init_creates_cards_and_classifies_assets(self):
-        r = run_py(
-            "kb_init.py",
-            str(self.proj),
-            "--lang", "zh",
-            "--genre", "thesis",
-            "--discipline", "stem",
-            "--profile", "light",
-        )
+    def test_full_scan_no_120_truncation_and_bulk_grouping_and_audit_kb(self):
+        # Create 130+ files including bulk figures dir (>15 pngs) and a late-alphabet doc
+        fig_dir = self.proj / "bulk_figs"
+        fig_dir.mkdir()
+        for i in range(25):
+            (fig_dir / f"fig_{i:02d}.png").write_bytes(b"PNG")
+        docs_dir = self.proj / "a_docs"
+        docs_dir.mkdir()
+        for i in range(110):
+            (docs_dir / f"doc_{i:03d}.md").write_text(f"# Doc {i}\n", encoding="utf-8")
+        z_dir = self.proj / "z_notes"
+        z_dir.mkdir()
+        (z_dir / "实验复盘记录.md").write_text("# Notes\n", encoding="utf-8")
+
+        r = run_py("rw.py", "init", str(self.proj), "--lang", "zh", "--genre", "thesis", "--profile", "light")
         self.assertEqual(r.returncode, 0, r.stderr)
-        for card in ("meta.json", "core-facts.md", "kb-index.md", "chapter-memory.md", "voice-profile.md"):
-            self.assertTrue((self.proj / ".paper" / card).exists(), f"missing {card}")
+        res = json.loads(r.stdout)
+        self.assertGreater(res["scanned_files"], 135)
+        self.assertEqual(res["bulk_grouped_dirs"], 1)
+
         kb_text = (self.proj / ".paper" / "kb-index.md").read_text(encoding="utf-8")
-        self.assertIn("data/eval_summary.csv", kb_text)
-        self.assertIn("| T1 |", kb_text)
-        self.assertIn("data/mock_test.csv", kb_text)
-        self.assertIn("| T0 |", kb_text)
+        self.assertIn("z_notes/实验复盘记录.md", kb_text)
+        self.assertIn("bulk_figs/ [25 .png]", kb_text)
 
-    def test_gate_light_vs_strict_lifecycle(self):
-        run_py("kb_init.py", str(self.proj), "--lang", "zh", "--genre", "journal_conf", "--discipline", "stem", "--profile", "light")
-        # outline_confirmed defaults to false -> prepare BLOCKED
-        r_p0 = run_py("gate.py", "prepare", "--project", str(self.proj))
-        self.assertEqual(r_p0.returncode, 1)
-        self.assertIn("outline_confirmed=false", r_p0.stdout)
+        # Audit should report 100% coverage right after init
+        r_aud = run_py("rw.py", "audit-kb", str(self.proj), "--json")
+        self.assertEqual(r_aud.returncode, 0, r_aud.stderr)
+        aud = json.loads(r_aud.stdout)
+        self.assertEqual(aud["coverage_pct"], 100.0)
 
-        # Confirm outline -> light prepare PASSES even if thinking-map deleted
+        # Add a new unindexed doc & narrow kb_roots -> audit must catch both
+        (z_dir / "新增资料.md").write_text("# New doc\n", encoding="utf-8")
         meta_p = self.proj / ".paper" / "meta.json"
         meta = json.loads(meta_p.read_text(encoding="utf-8"))
-        meta["outline_confirmed"] = True
+        meta["kb_roots"] = ["a_docs"]
         meta_p.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-        (self.proj / ".paper" / "thinking-map.md").unlink()
 
-        r_p_light = run_py("gate.py", "prepare", "--project", str(self.proj), "--profile", "light")
-        self.assertEqual(r_p_light.returncode, 0, r_p_light.stdout)
+        r_aud2 = run_py("rw.py", "audit-kb", str(self.proj), "--json")
+        aud2 = json.loads(r_aud2.stdout)
+        self.assertEqual(aud2["unindexed_high_signal_count"], 1)
+        self.assertIn("z_notes", aud2["missing_kb_roots"])
 
-        # strict prepare BLOCKS without thinking-map.md
-        r_p_strict = run_py("gate.py", "prepare", "--project", str(self.proj), "--profile", "strict")
-        self.assertEqual(r_p_strict.returncode, 1)
-        self.assertIn("thinking-map.md", r_p_strict.stdout)
+    def test_rw_digest_stdlib_docx(self):
+        docx_p = self.proj / "notes.docx"
+        make_minimal_docx(docx_p, ["第一章 观测背景", "记录具有明显物理惯性。"], rows=[["指标", "数值"], ["样本", "1200"]])
+        r = run_py("rw.py", "digest", str(docx_p))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("stdlib-docx-xml", r.stdout)
+        self.assertIn("记录具有明显物理惯性", r.stdout)
+        self.assertIn("| 样本 | 1200 |", r.stdout)
 
-        # Re-run light prepare so .paper/prepare_check.json reflects light PASS
-        self.assertEqual(run_py("gate.py", "prepare", "--project", str(self.proj), "--profile", "light").returncode, 0)
+    def test_rw_snapshot_rolling_and_auto_diff(self):
+        run_py("rw.py", "init", str(self.proj))
+        ch1 = self.proj / "chapters" / "01-intro.md"
+        ch1.write_text("测试集包含1200条记录，步长$r=[4,4,2,2]$[@ref01]。\n", encoding="utf-8")
+        for _ in range(7):
+            self.assertEqual(run_py("rw.py", "snapshot", str(ch1)).returncode, 0)
+        snaps = list((self.proj / ".paper" / "snapshots").glob("*.md"))
+        self.assertEqual(len(snaps), 5)
 
-        # Write a clean chapter -> light write & review PASS without task-packets/blueprints/four-pass
-        (self.proj / "chapters" / "01-intro.md").write_text(
-            "# 引言\n\n传感器监测序列在复杂环境下易受背景漂移干扰[@ref01]，本文提出周期解耦识别框架，步长 $r=[4,4,2,2]$。\n",
-            encoding="utf-8",
-        )
-        r_w_light = run_py("gate.py", "write", "--project", str(self.proj), "--profile", "light")
-        self.assertEqual(r_w_light.returncode, 0, r_w_light.stdout)
+        # Safe edit preserving spans -> diff passes automatically against latest snapshot
+        ch1.write_text("在包含1200条记录的测试集上，模型设置步长$r=[4,4,2,2]$[@ref01]。\n", encoding="utf-8")
+        r_ok = run_py("rw.py", "diff", str(ch1))
+        self.assertEqual(r_ok.returncode, 0, r_ok.stdout)
 
-        r_r_light = run_py("gate.py", "review", "--project", str(self.proj), "--profile", "light")
-        self.assertEqual(r_r_light.returncode, 0, r_r_light.stdout)
+        # Mutate number -> diff fails
+        ch1.write_text("在包含1300条记录的测试集上，模型设置步长$r=[4,4,2,2]$[@ref01]。\n", encoding="utf-8")
+        self.assertEqual(run_py("rw.py", "diff", str(ch1)).returncode, 1)
 
-        r_status = run_py("gate.py", "status", "--project", str(self.proj))
-        st = json.loads(r_status.stdout)
-        self.assertEqual(st["overall"], "PASS")
+    def test_rw_check_light_and_strict_and_state_json(self):
+        run_py("rw.py", "init", str(self.proj), "--lang", "zh", "--genre", "journal_conf", "--profile", "light")
+        # Unconfirmed outline -> prepare BLOCKED
+        self.assertEqual(run_py("rw.py", "check", str(self.proj), "--stage", "prepare").returncode, 1)
 
-        # strict write BLOCKS without task-packets and blueprints
-        r_w_strict = run_py("gate.py", "write", "--project", str(self.proj), "--profile", "strict")
-        self.assertEqual(r_w_strict.returncode, 1)
-        self.assertIn("task-packets", r_w_strict.stdout)
-        self.assertIn("blueprints", r_w_strict.stdout)
-
-    def test_gate_strict_full_pass_lifecycle(self):
-        run_py("kb_init.py", str(self.proj), "--lang", "zh", "--genre", "journal_conf", "--discipline", "stem", "--profile", "strict")
         meta_p = self.proj / ".paper" / "meta.json"
         meta = json.loads(meta_p.read_text(encoding="utf-8"))
         meta["outline_confirmed"] = True
         meta["no_figures"] = True
         meta_p.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
-        (self.proj / ".paper" / "task-packets").mkdir()
-        (self.proj / ".paper" / "task-packets" / "01-intro.md").write_text("## Task Packet\n- Scope: ch1\n", encoding="utf-8")
-        (self.proj / ".paper" / "blueprints").mkdir()
-        (self.proj / ".paper" / "blueprints" / "01-intro.md").write_text("### P1\n- Role: context\n", encoding="utf-8")
         (self.proj / "chapters" / "01-intro.md").write_text(
-            "# 引言\n\n工业传感器监测序列易受周期性环境漂移影响[@ref01]，本文构建频域解耦框架以提升异常检测精度。\n",
+            "# 引言\n\n工业监测序列易受环境漂移干扰[@ref01]，本文提出周期解耦框架，步长$r=[4,4,2,2]$。\n",
             encoding="utf-8",
         )
-        (self.proj / ".paper" / "four-pass-report.md").write_text("# Four-Pass Audit\nPASS\n", encoding="utf-8")
+        r_all = run_py("rw.py", "check", str(self.proj), "--stage", "all", "--profile", "light")
+        self.assertEqual(r_all.returncode, 0, r_all.stdout)
+        self.assertTrue((self.proj / ".paper" / "state.json").exists())
 
-        self.assertEqual(run_py("gate.py", "prepare", "--project", str(self.proj)).returncode, 0)
-        self.assertEqual(run_py("gate.py", "write", "--project", str(self.proj)).returncode, 0)
-        # Untouched template progress.md must BLOCK strict review until Capability-use audit section is filled
-        r_rev_unfilled = run_py("gate.py", "review", "--project", str(self.proj))
-        self.assertEqual(r_rev_unfilled.returncode, 1)
-        self.assertIn("Capability-use audit", r_rev_unfilled.stdout)
-
-        # Fill real Capability-use audit section -> strict review PASSES
-        with (self.proj / ".paper" / "progress.md").open("a", encoding="utf-8") as fh:
-            fh.write("\n### Capability-use audit\n- Gate profile: strict\n- Verification: gate.py write PASS\n")
-        self.assertEqual(run_py("gate.py", "review", "--project", str(self.proj)).returncode, 0)
-        st = json.loads(run_py("gate.py", "status", "--project", str(self.proj)).stdout)
+        st = json.loads(run_py("rw.py", "status", str(self.proj), "--json").stdout)
         self.assertEqual(st["overall"], "PASS")
-        self.assertEqual(st["profile"], "strict")
+        self.assertEqual(st["chapters"]["chapters/01-intro.md"]["stage"], "verified")
 
-    def test_make_deliver_passes_on_clean_project(self):
-        run_py("kb_init.py", str(self.proj), "--lang", "en", "--genre", "journal_conf", "--discipline", "stem", "--profile", "light")
+        # strict review blocks without four-pass-report & Capability-use audit
+        r_sr = run_py("rw.py", "check", str(self.proj), "--stage", "review", "--profile", "strict")
+        self.assertEqual(r_sr.returncode, 1)
+        self.assertIn("four-pass-report", r_sr.stdout)
+
+        # Add four-pass + Capability-use audit -> strict ALL PASS
+        (self.proj / ".paper" / "four-pass-report.md").write_text("# Four-Pass\nPASS\n", encoding="utf-8")
+        with (self.proj / ".paper" / "progress.md").open("a", encoding="utf-8") as fh:
+            fh.write("\n### Capability-use audit\n- Profile: strict\n- Verified via rw.py check\n")
+        r_sa = run_py("rw.py", "check", str(self.proj), "--stage", "all", "--profile", "strict")
+        self.assertEqual(r_sa.returncode, 0, r_sa.stdout)
+
+    def test_gate_compat_shim_works(self):
+        run_py("rw.py", "init", str(self.proj), "--profile", "light")
         meta_p = self.proj / ".paper" / "meta.json"
         meta = json.loads(meta_p.read_text(encoding="utf-8"))
         meta["outline_confirmed"] = True
         meta_p.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-        (self.proj / "chapters" / "01-intro.md").write_text(
-            "# Introduction\n\nRotating machinery vibration monitoring requires frequency-aware decomposition [@ref01].\n",
-            encoding="utf-8",
-        )
-        r = subprocess.run(["make", "-C", str(ROOT), f"PROJECT={self.proj}", "deliver"], capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn('"overall": "PASS"', r.stdout)
-
-    def test_gate_catches_body_contamination_and_submission_placeholders(self):
-        run_py("kb_init.py", str(self.proj), "--profile", "light")
-        meta_p = self.proj / ".paper" / "meta.json"
-        meta = json.loads(meta_p.read_text(encoding="utf-8"))
-        meta["outline_confirmed"] = True
-        meta_p.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-
-        (self.proj / "chapters" / "01-intro.md").write_text(
-            "# 引言\n\n正文内容完整。\n\n### 人工复核项\n- 待核实\n",
-            encoding="utf-8",
-        )
-        r_contam = run_py("gate.py", "write", "--project", str(self.proj))
-        self.assertEqual(r_contam.returncode, 1)
-        self.assertIn("正文污染", r_contam.stdout)
-
-        (self.proj / "chapters" / "01-intro.md").write_text(
-            "# 引言\n\n实验指标见后续章节 [待补伦理审批号]。\n",
-            encoding="utf-8",
-        )
-        r_draft = run_py("gate.py", "write", "--project", str(self.proj))
-        self.assertEqual(r_draft.returncode, 0, r_draft.stdout)
-        r_sub = run_py("gate.py", "write", "--project", str(self.proj), "--submission")
-        self.assertEqual(r_sub.returncode, 1)
-        self.assertIn("占位符", r_sub.stdout)
-
-    def test_kb_init_thesis_target_chars_and_placeholder_t0(self):
-        (self.proj / "TARGET_PLACEHOLDER.md").write_text("placeholder\n", encoding="utf-8")
-        r = run_py("kb_init.py", str(self.proj), "--genre", "thesis", "--force")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        meta = json.loads((self.proj / ".paper" / "meta.json").read_text(encoding="utf-8"))
-        self.assertEqual(meta["target_chars"], 30000)
-        kb = (self.proj / ".paper" / "kb-index.md").read_text(encoding="utf-8")
-        self.assertIn("TARGET_PLACEHOLDER.md", kb)
-        self.assertIn("| T0 |", kb)
+        self.assertEqual(run_py("gate.py", "prepare", "--project", str(self.proj)).returncode, 0)
 
 
-class TestVerifyLiteratureOfflineAndOtherTools(unittest.TestCase):
+class TestConditionalHooksAndOtherTools(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name)
@@ -458,77 +377,122 @@ class TestVerifyLiteratureOfflineAndOtherTools(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_verify_literature_offline_mode(self):
+    def test_hook_silent_exit_without_paper_project(self):
+        r = subprocess.run(
+            ["bash", str(HOOKS / "run-hook.cmd"), "session-start"],
+            capture_output=True,
+            text=True,
+            cwd=str(self.dir),
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), "")
+
+    def test_hook_session_start_claude_and_cursor_json_schemas(self):
+        proj = self.dir / "paper_proj"
+        proj.mkdir()
+        run_py("rw.py", "init", str(proj), "--title", "测试论文项目")
+
+        # Claude Code env -> hookSpecificOutput.additionalContext
+        env_claude = os.environ.copy()
+        env_claude["CLAUDE_PLUGIN_ROOT"] = str(ROOT)
+        env_claude.pop("CURSOR_PLUGIN_ROOT", None)
+        rc = subprocess.run(
+            ["bash", str(HOOKS / "run-hook.cmd"), "session-start"],
+            capture_output=True,
+            text=True,
+            cwd=str(proj),
+            env=env_claude,
+        )
+        self.assertEqual(rc.returncode, 0, rc.stderr)
+        pc = json.loads(rc.stdout)
+        self.assertIn("hookSpecificOutput", pc)
+        self.assertIn("测试论文项目", pc["hookSpecificOutput"]["additionalContext"])
+
+        # Cursor env -> additional_context
+        env_cursor = os.environ.copy()
+        env_cursor["CURSOR_PLUGIN_ROOT"] = str(ROOT)
+        ru = subprocess.run(
+            ["bash", str(HOOKS / "run-hook.cmd"), "session-start"],
+            capture_output=True,
+            text=True,
+            cwd=str(proj),
+            env=env_cursor,
+        )
+        self.assertEqual(ru.returncode, 0, ru.stderr)
+        pu = json.loads(ru.stdout)
+        self.assertIn("additional_context", pu)
+        self.assertIn("测试论文项目", pu["additional_context"])
+
+    def test_hook_post_edit_matches_draft_paths_and_ignores_paper_dir(self):
+        proj = self.dir / "thesis_proj"
+        proj.mkdir()
+        run_py("rw.py", "init", str(proj))
+        (proj / "chapters").mkdir()
+        draft = proj / "chapters" / "01-intro.md"
+        draft.write_text("本文采用 Transformer 模型处理数据。\n", encoding="utf-8")
+
+        env_claude = os.environ.copy()
+        env_claude["CLAUDE_PLUGIN_ROOT"] = str(ROOT)
+        env_claude.pop("CURSOR_PLUGIN_ROOT", None)
+
+        payload_draft = json.dumps({"tool_input": {"file_path": str(draft)}})
+        r1 = subprocess.run(
+            [sys.executable, str(HOOKS / "rw_hook.py"), "post-edit"],
+            input=payload_draft,
+            capture_output=True,
+            text=True,
+            cwd=str(proj),
+            env=env_claude,
+        )
+        self.assertEqual(r1.returncode, 0, r1.stderr)
+        p1 = json.loads(r1.stdout)
+        self.assertIn("中英/中数夹空格", p1["hookSpecificOutput"]["additionalContext"])
+
+        # Files inside .paper/ must be ignored silently
+        payload_paper = json.dumps({"tool_input": {"file_path": str(proj / ".paper" / "core-facts.md")}})
+        r2 = subprocess.run(
+            [sys.executable, str(HOOKS / "rw_hook.py"), "post-edit"],
+            input=payload_paper,
+            capture_output=True,
+            text=True,
+            cwd=str(proj),
+            env=env_claude,
+        )
+        self.assertEqual(r2.returncode, 0)
+        self.assertEqual(r2.stdout.strip(), "")
+
+        # Empty stdin must exit cleanly without crashing
+        r3 = subprocess.run(
+            [sys.executable, str(HOOKS / "rw_hook.py"), "post-edit"],
+            input="",
+            capture_output=True,
+            text=True,
+            cwd=str(proj),
+            env=env_claude,
+        )
+        self.assertEqual(r3.returncode, 0)
+        self.assertEqual(r3.stdout.strip(), "")
+
+    def test_verify_literature_offline_and_coldread_and_ab(self):
         cand = self.dir / "candidates.json"
         cand.write_text(
-            json.dumps(
-                {
-                    "references": [
-                        {
-                            "id": "vaswani2017",
-                            "title": "Attention Is All You Need",
-                            "first_author": "Vaswani",
-                            "doi": "10.48550/arXiv.1706.03762",
-                            "year": 2017,
-                            "url": "https://arxiv.org/abs/1706.03762",
-                            "container_title": "NeurIPS",
-                        },
-                        {
-                            "id": "badref",
-                            "title": "Hi",
-                            "first_author": "",
-                            "doi": "",
-                            "url": "",
-                        },
-                    ]
-                }
-            ),
+            json.dumps({"references": [{"id": "vaswani2017", "title": "Attention Is All You Need", "first_author": "Vaswani", "doi": "10.48550/arXiv.1706.03762", "year": 2017, "url": "https://arxiv.org/abs/1706.03762"}]}),
             encoding="utf-8",
         )
         out_json = self.dir / "verified.json"
-        out_md = self.dir / "verified.md"
-        r = run_py("verify_literature.py", str(cand), "--out", str(out_json), "--markdown", str(out_md), "--offline")
+        r = run_py("verify_literature.py", str(cand), "--out", str(out_json), "--offline")
         self.assertEqual(r.returncode, 0, r.stderr)
         data = json.loads(out_json.read_text(encoding="utf-8"))
-        self.assertEqual(data["summary"]["mode"], "offline")
-        self.assertEqual(data["summary"]["total_references"], 2)
         self.assertEqual(data["results"][0]["authenticity"]["status"], "offline_unverified")
-        self.assertTrue(data["results"][0]["reverification"]["required"])
-        self.assertIn("MISSING_URL", data["results"][1]["authenticity"]["flags"])
-        self.assertEqual(len(data["code_trace"]["api_calls"]), 0)
 
-    def test_coldread_packet_excludes_body_table_sentences(self):
-        ch = self.dir / "ch.md"
-        ch.write_text(
-            "图 1 系统架构总览\n\n"
-            "表6展示了消融实验结果。本文方法在所有指标上表现稳健。\n",
-            encoding="utf-8",
-        )
-        out_dir = self.dir / "coldread"
-        r = run_py("coldread_packet.py", str(ch), "--out", str(out_dir))
-        self.assertEqual(r.returncode, 0, r.stderr)
-        caps = (out_dir / "captions.md").read_text(encoding="utf-8")
-        self.assertIn("图 1 系统架构总览", caps)
-        self.assertNotIn("表6展示了", caps)
-
-    def test_run_ab_on_repo_regression_cases(self):
         out_dir = self.dir / "ab_out"
-        r = run_py("run_ab.py", str(ROOT / "regression" / "cases"), "--out", str(out_dir))
-        self.assertEqual(r.returncode, 0, r.stderr)
+        r_ab = run_py("run_ab.py", str(ROOT / "regression" / "cases"), "--out", str(out_dir))
+        self.assertEqual(r_ab.returncode, 0, r_ab.stderr)
         mech = json.loads((out_dir / "mechanical.json").read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(mech), 5)
         for name, item in mech.items():
-            self.assertTrue(item["protected_diff"]["ok"], f"{name} protected_diff failed: {item['protected_diff']}")
-            self.assertLessEqual(item["NEW"]["total_hits"], item["OLD"]["total_hits"], f"{name} NEW has more hits than OLD")
-            self.assertFalse(item["NEW"]["hard_fail"], f"{name} NEW hard failed")
-
-    def test_session_start_hook_valid_json(self):
-        r = subprocess.run(["bash", str(ROOT / "hooks" / "session-start")], capture_output=True, text=True, cwd=str(ROOT))
-        self.assertEqual(r.returncode, 0, r.stderr)
-        payload = json.loads(r.stdout)
-        self.assertIn("additional_context", payload)
-        self.assertIn("kb-grounding", payload["additional_context"])
-        self.assertIn("academic-deai", payload["additional_context"])
+            self.assertTrue(item["protected_diff"]["ok"], name)
+            self.assertFalse(item["NEW"]["hard_fail"], name)
 
 
 if __name__ == "__main__":

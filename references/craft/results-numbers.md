@@ -19,7 +19,7 @@
 |---|---|
 | 直接受控比较+充分统计 | shows/demonstrates（限定本设置） |
 | 受控比较但统计有限 | indicates/suggests（本设置） |
-| 观察性/单台站/单分量 | is consistent with / 在本文条件下观察到 |
+| 观察性/单中心/单样本 | is consistent with / 在本文条件下观察到 |
 | 机制推断/未验假设 | may / 设计动机为…，待…检验 |
 
 ## 结论/摘要/局限

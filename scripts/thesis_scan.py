@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """thesis_scan.py — 中英文学术论文工作稿机械与 AI 味扫描（纯标准库）。
-覆盖：半角标点、引文顺序（仅数字编号体例，自动屏蔽公式与代码）、节奏指标、tell 严重度分级、
-数值口径（百分点 vs 百分比 / 无检验“显著”）、W08 名字复述功能、W09 逐篇罗列无对比、英文高频 AI 词。
-支持 --lang zh|en、--citation-style 与 --profile light|strict。
-用法：python3 thesis_scan.py file.md [--lang zh|en] [--citation-style STYLE] [--profile light|strict] [--fail-on ...]
+覆盖：半角标点、引文顺序（支持多章有序流，自动屏蔽公式/代码/表格/引用块/独立图注）、中英/中数盘古空格、
+节奏指标、tell 严重度分级、数值口径、W08 名字复述功能、W09 逐篇罗列无对比与英文高频 AI 词。
+用法：python3 thesis_scan.py file1.md [file2.md ...] [--lang zh|en] [--citation-style STYLE] [--profile light|strict]
 """
 import argparse
 import os
 import re
 import sys
 from collections import Counter
+from pathlib import Path
 
 ALL = [
     "half", "citeorder", "cjkspace", "opener", "trans", "empty", "b2", "tail", "fakeverb", "slang",
@@ -62,8 +62,8 @@ RE_CITE_VAGUE_ZH = re.compile(r"(?:大量|众多|诸多|相关|已有)(?:的)?(?
 RE_NUMCLAIM = re.compile(r"(提高|提升|下降|降低|增加|减少)了?\s*\d+(?:\.\d+)?\s*%")
 RE_SIG = re.compile(r"显著")
 RE_TEST = re.compile(r"(检验|p\s*值|p\s*<|p\s*=|置信|方差|标准差|t\s*=|F\s*=|CI)", re.I)
+RE_KEYWORDS_LINE = re.compile(r"^(?:关键词|关键字|Key\s*words?)\s*[：:]", re.I)
 
-# W08: 名字复述功能（例：“特征提取模块用于提取特征”“背景编码模块负责对背景进行编码”）
 RE_W08_ZH_SAME = re.compile(
     r"([一-鿿]{2,6})(?:模块|单元|分支|层|机制|网络|组件|编码器|解码器)"
     r"(?:主要)?(?:用于|负责|旨在|用来)(?:进行|实现|完成|对[^，。；]{0,12})?\1"
@@ -80,11 +80,10 @@ RE_W08_EN = re.compile(
     re.I,
 )
 
-# 引文编号与体例混用检查
 RE_NUM_BRACKET = re.compile(r"\[(\d{1,3}(?:\s*[-–,]\s*\d{1,3})*)\]")
 RE_AUTHOR_YEAR = re.compile(r"\([A-Z][A-Za-z\-]+(?:\s+(?:et\s+al\.|&\s+[A-Z][A-Za-z\-]+|and\s+[A-Z][A-Za-z\-]+))?,\s*(?:19|20)\d{2}[a-z]?\)")
+RE_PAREN_CITE_MULTI = re.compile(r"\([^()\n]*(?:19|20)\d{2}[a-z]?[^()\n]*\)")
 
-# 英文 AI tells
 RE_EN = re.compile(
     r"\b(delve[sd]?|delving|underscore[sd]?|underscoring|pivotal|tapestry|multifaceted|"
     r"holistic|transformative|groundbreaking|leverage[sd]?|leveraging|foster[sd]?|fostering|"
@@ -97,12 +96,11 @@ RE_EN_EMPTY = re.compile(r"\b(it is worth noting that|it should be noted that|ne
 RE_EN_TRANS = re.compile(r"(?:^|[.!?]\s+)(First and foremost|Furthermore|Moreover|Additionally|In conclusion|In summary|Taken together),")
 RE_EN_TAIL = re.compile(r"\b(pave[sd]?\s+the\s+way\s+for|fill[sd]?\s+a\s+critical\s+gap|serves?\s+as\s+a\s+testament\s+to|opens?\s+new\s+avenues\s+for)\b", re.I)
 
-# 独立图表题精准识别：绝不误跳过以“表6展示了…”或“Figure 3 shows…”开头的正文段落
-RE_CAPTION_ZH = re.compile(r"^(?:图|表)\s*\d+(?:[\.\-]\d+)*\s*(?:[:：]|\s+)\S.{0,75}$")
+RE_CAPTION_ZH = re.compile(r"^(?:图|表)\s*\d+(?:[\.\-]\d+)*\s*(?:[:：]|\s+)\S.{0,220}$")
 RE_CAPTION_ZH_BODY = re.compile(
     r"^(?:图|表)\s*\d+(?:[\.\-]\d+)*\s*(?:展示|给出|列出|对比|显示|统计|汇总|呈现|表明|反映|说明|比较|汇总|中|的|所示|与|和)"
 )
-RE_CAPTION_EN = re.compile(r"^(?:Figure|Table|Fig\.)\s*\d+(?:[\.\-]\d+)*\s*(?:[:\.]|\s+)\S.{0,120}$")
+RE_CAPTION_EN = re.compile(r"^(?:Figure|Table|Fig\.)\s*\d+(?:[\.\-]\d+)*\s*(?:[:\.]|\s+)\S.{0,320}$")
 RE_CAPTION_EN_BODY = re.compile(
     r"^(?:Figure|Table|Fig\.)\s*\d+(?:[\.\-]\d+)*\s+"
     r"(?:shows?|presents?|lists?|compares?|illustrates?|summarizes?|reports?|demonstrates?|indicates?|depicts?|reveals?|plots?|displays?)\b",
@@ -116,19 +114,25 @@ def is_standalone_caption(s):
     if RE_CAPTION_ZH_BODY.match(s) or RE_CAPTION_EN_BODY.match(s):
         return False
     if RE_CAPTION_ZH.match(s):
-        # 含句中句号/问号/感叹号或超过单行标题长度的多句文本属于正文而非图题
-        if re.search(r"[。！？].+", s):
-            return False
-        return True
+        return not bool(re.search(r"[。！？].+", s))
     if RE_CAPTION_EN.match(s):
-        if re.search(r"[.!?]\s+[A-Z]", s):
-            return False
+        return not bool(re.search(r"[.!?]\s+[A-Z]", s))
+    return False
+
+
+def is_non_prose_line(s):
+    if not s:
+        return True
+    if s.startswith("#") or s.startswith("![") or s.startswith("|") or s.startswith(">"):
+        return True
+    if re.match(r"^\[\d+\]\s+", s) or re.match(r"^<!--.*-->$", s) or re.match(r"^[-*_]{3,}$", s):
+        return True
+    if RE_KEYWORDS_LINE.match(s) or is_standalone_caption(s):
         return True
     return False
 
 
 def strip_math_and_code(line):
-    """屏蔽公式、行内代码、图片/链接和 URL，保留普通正文与引文供 citeorder 检查。"""
     s = re.sub(r"\$[^$\n]+\$", " MATH ", line)
     s = re.sub(r"`[^`\n]+`", " CODE ", s)
     s = re.sub(r"!\[[^\]]*\]\([^)]+\)", " IMG ", s)
@@ -138,7 +142,6 @@ def strip_math_and_code(line):
 
 
 def mask_for_cjkspace(line):
-    """屏蔽公式、行内代码、链接、URL、引文键及列表前缀，不人为注入空格，仅检测正文真实的中英/中数间空格。"""
     s = re.sub(r"^\s*(?:[-*+]\s+|[0-9]+[\.、]\s+)", "", line)
     s = re.sub(r"\$[^$\n]+\$", "§", s)
     s = re.sub(r"`[^`\n]+`", "§", s)
@@ -160,7 +163,6 @@ def strip_protected(line):
 
 
 def expand_citation_numbers(group_str):
-    """解析 '1-3, 5' -> [1, 2, 3, 5]，避免范围引文 [1-3] 误报跳号。"""
     nums = []
     for part in group_str.split(","):
         part = part.strip()
@@ -179,7 +181,6 @@ def expand_citation_numbers(group_str):
 
 
 def strip_for_rhythm(line):
-    """计算中文句长/气口长度时剥离引文键与短公式，避免连续 [@a][@b][@c] 人为拉长字符数。"""
     s = re.sub(r"\\cite[a-z]*\*?(?:\[[^\]]*\])?\{[^}]+\}", "", line)
     s = re.sub(r"\[@[A-Za-z0-9_\-]+\]", "", s)
     s = re.sub(r"\[\d{1,3}(?:\s*[-–,]\s*\d{1,3})*\]", "", s)
@@ -195,6 +196,13 @@ def sentences(clean, lang="zh"):
     if lang == "zh":
         return [s.strip() for s in re.split(r"[。！？]", clean) if s.strip()]
     return [s.strip() for s in re.split(r"[.!?]+(?:\s+|$)", clean) if s.strip()]
+
+
+def zh_breath_len(text):
+    """估算中文子句朗读气口长度：汉字计 1，每个英文词/数值记号折合 2 字，避免英文人名/模型名拉爆字数。"""
+    norm = re.sub(r"[A-Za-z0-9][A-Za-z0-9._/%+\-]*", "英字", text)
+    norm = re.sub(r"\s+", "", norm)
+    return len(norm)
 
 
 def line_hits(clean, masked_for_cite, raw_line, lang, citation_style):
@@ -232,7 +240,7 @@ def line_hits(clean, masked_for_cite, raw_line, lang, citation_style):
         for s in sentences(strip_for_rhythm(raw_line), "zh"):
             if len(s) >= 95 and s.count("，") >= 5:
                 add("punct", f"len={len(s)},comma={s.count('，')}")
-            runs = [len(r) for r in re.split(f"[{PAUSE}]", s) if r]
+            runs = [zh_breath_len(r) for r in re.split(f"[{PAUSE}]", s) if r]
             if runs and max(runs) >= 40:
                 add("breath", f"maxgap={max(runs)}")
     else:
@@ -253,7 +261,6 @@ def line_hits(clean, masked_for_cite, raw_line, lang, citation_style):
         for m in RE_BOLD.finditer(clean):
             add("bold", m.group(0))
 
-    # 体例混用检测：作者-年份制中不应混入裸顺序数字引文 [1]
     if citation_style in AUTHOR_YEAR_STYLES:
         if RE_NUM_BRACKET.search(masked_for_cite) and RE_AUTHOR_YEAR.search(masked_for_cite):
             add("cite", f"与 {citation_style} 混用数字编号引文")
@@ -261,14 +268,18 @@ def line_hits(clean, masked_for_cite, raw_line, lang, citation_style):
     return h
 
 
-def scan(path, lang="zh", citation_style=None):
+def scan(path, lang="zh", citation_style=None, cite_state=None):
     if not citation_style:
         citation_style = "gbt7714_numeric" if lang == "zh" else "ieee_numeric"
     lines = Path_read(path)
     results, para_hits, para_start = [], [], 0
     para_raw = []
     in_code = in_math = False
-    cite_seen, cite_expect, cite_bad = set(), 1, []
+    if cite_state is None:
+        cite_seen, cite_expect = set(), 1
+    else:
+        cite_seen, cite_expect = cite_state["seen"], cite_state["expect"]
+    cite_bad = []
     para_lens = []
 
     for idx, raw in enumerate(lines, 1):
@@ -287,7 +298,7 @@ def scan(path, lang="zh", citation_style=None):
             if not s:
                 para_lens = []
             continue
-        if s.startswith("#") or s.startswith("![") or re.match(r"^\[\d+\]\s+", s) or is_standalone_caption(s):
+        if is_non_prose_line(s):
             if para_hits or para_raw:
                 flush(results, para_hits, para_start, "".join(para_raw), lang)
                 para_hits = []
@@ -304,7 +315,6 @@ def scan(path, lang="zh", citation_style=None):
         if h:
             para_hits.append((idx, h))
 
-        # 仅在顺序编号体例下启用 citeorder 检查，且基于屏蔽公式/代码后的文本（修复 $r=[4,4,2,2]$ 误杀）
         if citation_style in NUMERIC_STYLES:
             for m in RE_NUM_BRACKET.finditer(masked_cite):
                 for n in expand_citation_numbers(m.group(1)):
@@ -326,6 +336,8 @@ def scan(path, lang="zh", citation_style=None):
         flush(results, para_hits, para_start, "".join(para_raw), lang)
     for idx, n, e in cite_bad:
         results.append((idx, {"citeorder": [f"首现[{n}]期望[{e}]"]}, lines[idx - 1].strip()))
+    if cite_state is not None:
+        cite_state["expect"] = cite_expect
     results.sort(key=lambda r: r[0])
     return results
 
@@ -379,12 +391,19 @@ def resolve_fail_set(profile, lang, fail_on_arg):
         if lang == "en":
             base.add("entell")
         return base
-    # light: 仅硬拦客观格式事故（半角标点、引文顺序、中文正文夹盘古空格）
     return {"half", "citeorder", "cjkspace"}
 
 
+def scan_many(files, lang="zh", citation_style=None):
+    cite_state = {"seen": set(), "expect": 1}
+    per_file = {}
+    for p in files:
+        per_file[str(p)] = scan(p, lang=lang, citation_style=citation_style, cite_state=cite_state)
+    return per_file
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Academic draft mechanical & AI-tell scanner.")
+    ap = argparse.ArgumentParser(description="Academic draft mechanical and AI-tell scanner.")
     ap.add_argument("files", nargs="+")
     ap.add_argument("--lang", default="zh", choices=["zh", "en"])
     ap.add_argument("--citation-style", default=None, choices=ALL_STYLES)
@@ -399,8 +418,11 @@ def main():
         if not os.path.isfile(p):
             print("[ERROR] missing", p, file=sys.stderr)
             return 2
+
+    per_file = scan_many(a.files, lang=a.lang, citation_style=cstyle)
+    for p in a.files:
         print(f"=== {p} [lang={a.lang}, style={cstyle}, profile={a.profile}] ===")
-        res = scan(p, a.lang, cstyle)
+        res = per_file.get(str(p), [])
         if not res:
             print("  (clean)")
         for idx, h, _ in res:

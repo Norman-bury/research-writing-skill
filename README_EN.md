@@ -3,7 +3,7 @@
 > 📄 中文版: [README.md](README.md) · 📜 Changelog: [CHANGELOG.md](CHANGELOG.md)
 
 Turn academic writing from one-off chat sessions into a knowledge-base-grounded, gate-verified engineering workflow. Beyond a step-by-step writing SOP, this skill collection packages hard-won practical habits for academic papers: restrained de-AI editing, reproducible publication figures, polishing, literature synthesis, and reviewer rebuttals.  
-Designed for undergraduates, Master's/PhD students, and researchers, v5.0.0 upgrades the initial full-paper generator with local knowledge-base grounding and orthogonal routing. It covers both fast single-passage edits (de-AI, CN-to-EN academic rewriting, polishing) and full-length journal papers, multi-chapter theses, standalone surveys, and proposals.
+Designed for undergraduates, Master's/PhD students, and researchers, v5.1.0 upgrades the system with full-coverage knowledge-base auditing and zero-dependency `.docx`/`.pdf` digesting, a unified cross-platform stdlib Python CLI (`scripts/rw.py`), a streamlined 10-skill architecture, and zero-noise conditional hooks. It covers both fast single-passage edits (de-AI, CN-to-EN academic rewriting, polishing) and full-length journal papers, multi-chapter theses, standalone surveys, and proposals.
 
 ---
 
@@ -20,13 +20,16 @@ After hitting these walls repeatedly, one lesson stands out: the skill itself ma
 
 ---
 
-## What Makes v5.0.0 Practical
+## What Makes v5.1.0 Practical
 
-### Thin Local Memory Cards Keep Multi-Chapter Writing Grounded
+### Full-Coverage Local Knowledge Base & Zero-Dependency Document Digesting
 
-When dozens of papers, multiple experimental tables, and older drafts sit in one folder, dumping everything into chat wastes context and mixes stale numbers. In v5.0.0, every full paper project maintains four compact files under `<project>/.paper/` to move long-horizon memory out of chat history and onto disk.
+When dozens of papers, multiple experimental tables, and older drafts sit in one folder, dumping everything into chat wastes context and mixes stale numbers. v5.1.0 strengthens the local knowledge-base foundation in four concrete ways:
 
-`core-facts.md` stays strictly within 1,200 Chinese characters (or concise English equivalents) and freezes the core research contradiction, verified single-source metrics, locked terminology/symbols, and forbidden stale files; every drafting turn reads it first. `kb-index.md` maps local literature, data tables, prior drafts, and templates to target chapters with explicit trust tiers (`T1` verified measurements/code, `T2` reviewed notes/drafts, `T3` exploratory notes whose numbers must not be copied verbatim, and `T0` deprecated/mock files that must never be cited), plus a conflict adjudication table whenever two versions disagree on a number. After each chapter is confirmed, 6–10 lines are appended to `chapter-memory.md` tracking newly defined acronyms, symbols, cited keys, reported numbers, and promises left for later chapters. Style is anchored in `voice-profile.md` by sampling 2–4 verbatim paragraphs from your own strongest drafts or target journal articles, paired with a strict fact-isolation rule so the model learns sentence rhythm and citation placement without carrying sample numbers into a new chapter.
+- **No-truncation workspace scan + automatic bulk folding**: Removes the legacy 120-file scan cap so large thesis directories never silently drop later folders, while automatically collapsing directories with >15 media/data files into compact summary rows.
+- **Live coverage auditing (`rw.py audit-kb`)**: Reports exact high-signal coverage (`coverage_pct`), unindexed documents, and missing `kb_roots` in `.paper/meta.json`.
+- **Zero-dependency `.docx` and multi-backend `.pdf` digesting (`rw.py digest`)**: Extracts paragraphs and tables from `.docx` using pure Python stdlib XML, and reads `.pdf` files via `pymupdf` → `pypdf` → `pdfplumber` → `pdftotext` → macOS `PDFKit` fallback.
+- **Four compact `.paper/` memory & voice cards**: `core-facts.md` (≤1,200 Chinese chars) freezes core scope, verified metrics, locked terms, and forbidden stale files; `kb-index.md` assigns `T1 > T2 > T3 > T0` trust tiers and adjudicates multi-version number conflicts; `chapter-memory.md` appends 6–10 continuity lines per completed chapter; `voice-profile.md` anchors style on 2–4 verbatim paragraphs from your strongest manuscripts with a strict fact-isolation rule.
 
 ### Clean Routing Instead of Forcing One Pipeline Everywhere
 
@@ -44,9 +47,15 @@ The fused `academic-deai` skill classifies each paragraph by factual risk before
 
 For Chinese manuscripts, `thesis_scan.py` enforces a dedicated `cjkspace` hard gate forbidding AI-style spaces between Chinese characters and ASCII letters/digits (writing `采用Transformer模型`, `包含1200条事件`, `表3汇报了` rather than `采用 Transformer 模型`). High-risk statistical traps such as percentage points misstated as relative percentages or untested claims of "significance" are never silently altered; they go straight into the human review list. After editing, `protected_diff.py` verifies byte-level preservation of numbers, units, inline/block math, LaTeX `\cite*`/`\ref`, citation keys, statistical expressions, and locked terms. In `project` mode, only clean prose is written back to chapter files while the audit report appends idempotently to `.paper/deai-audit.md`.
 
+### Streamlined 10-Skill Architecture, Unified Python CLI & Conditional Hooks
+
+v5.1.0 consolidates 21 overlapping legacy modules into 10 clean, non-conflicting lifecycle and specialist skills (`using-research-writing`, `kb-grounding`, `research-planning`, `writing-chapters`, `literature-synthesis`, `academic-deai`, `experiment-and-stats`, `figures-and-diagrams`, `peer-review-and-revision`, `manuscript-delivery`), eliminates legacy domain/tool hardcoding, and adds institutional `.docx` delivery plus structured advisor/reviewer revision workflows.
+
+All automation now runs through one stdlib Python CLI (`scripts/rw.py`), replacing `Makefile` and shell/PowerShell wrappers across macOS, Linux, Windows, and sandboxes—including rolling pre-edit snapshots (`rw.py snapshot`, keeping the last 5) and unified state tracking in `.paper/state.json`. `hooks/run-hook.cmd` is now a true cross-platform polyglot script backed by `hooks/rw_hook.py` that exits silently outside paper projects and injects a lightweight handover banner only when `.paper/meta.json` is detected.
+
 ### Practical Research Tooling Included
 
-Data plots are generated through reproducible local Python scripts (`figures-python`), while architecture and mechanism diagrams use structured prompts (`figures-diagram`); before submission, `coldread_packet.py` builds an isolated figure-and-caption packet for blind visual review. Literature workflows combine multi-source search (`scholar_search.py`), three-source authenticity checks across Crossref, OpenAlex, and Semantic Scholar (`verify_literature.py`, with an `--offline` schema check that never fakes online verification), and deterministic first-appearance citation numbering (`cite_number.py` for GB/T 7714 and IEEE).
+Data plots are generated via reproducible local Python scripts (`figures-and-diagrams`), while architecture and mechanism diagrams prefer editable vector formats (SVG/Mermaid/TikZ/Draw.io) or structured prompts; before submission, `rw.py coldread` builds an isolated figure-and-caption packet for blind visual review. Literature workflows combine multi-source search (`scholar_search.py`), three-source authenticity checks (`rw.py verify-refs`, with `--offline` schema validation that never fakes online verification), multi-chapter sequential citation validation, and deterministic first-appearance numbering (`rw.py cite` for GB/T 7714 and IEEE).
 
 ---
 
@@ -89,39 +98,42 @@ No `.paper/` folder is needed. Paste the passage and state your constraints dire
 
 Start by putting your own materials into one local project directory: literature PDFs and notes, experiment CSVs and scripts, prior drafts or small papers, advisor comments, and institutional templates.
 
-Next, scan the folder and initialize `<project>/.paper/` (either ask the agent to do it or run `kb_init.py` directly):
+Next, scan the folder, audit coverage, and initialize `<project>/.paper/` via the unified CLI:
 
 ```bash
-python3 scripts/kb_init.py /path/to/your-paper --lang en --genre journal_conf --discipline stem --profile light
+# Full-workspace scan & .paper/ initialization (no 120-file cap, auto-folds bulk figure folders)
+python3 scripts/rw.py init /path/to/your-paper --lang en --genre journal_conf --discipline stem --profile light
+
+# Audit high-signal KB coverage and kb_roots
+python3 scripts/rw.py audit-kb /path/to/your-paper
+
+# Extract text/tables from local .docx (stdlib) or .pdf files
+python3 scripts/rw.py digest /path/to/your-paper/notes.docx
 ```
 
-Spend a few minutes with the agent reviewing three items: freeze your core research tension, true metrics, and locked terms in `core-facts.md`; mark deprecated drafts or mock data as `T0` and resolve any conflicting numbers in `kb-index.md`; copy 2–4 strong paragraphs from your own manuscripts or target journals into `voice-profile.md`, confirm the outline, and set `outline_confirmed` to `true` in `.paper/meta.json`.
+Spend a few minutes with the agent reviewing three items: freeze your core research scope, true metrics, and locked terms in `core-facts.md`; mark deprecated drafts or mock data as `T0` and resolve any conflicting numbers in `kb-index.md`; copy 2–4 strong paragraphs from your own manuscripts or target journals into `voice-profile.md`, confirm the outline, and set `outline_confirmed` to `true` in `.paper/meta.json`.
 
 Draft one chapter (or major thesis section) at a time. Before writing, the agent reads `core-facts.md`, `chapter-memory.md`, `voice-profile.md`, and the chapter's mapped `T1`/`T2` sources, writing clean prose to `chapters/`. Once you confirm a chapter, append 6–10 lines to `chapter-memory.md` and proceed to the next.
 
-Before delivery, run the stage gates (reporting only `PASS`, `BLOCKED`, or `DRAFT_ONLY`):
+Before delivery, run the unified CLI gates (reporting only `PASS`, `BLOCKED`, or `DRAFT_ONLY` into `.paper/state.json`):
 
 ```bash
-make -C /path/to/research-writing-skill PROJECT=/path/to/your-paper prepare
-make -C /path/to/research-writing-skill PROJECT=/path/to/your-paper write
-make -C /path/to/research-writing-skill PROJECT=/path/to/your-paper review
-make -C /path/to/research-writing-skill PROJECT=/path/to/your-paper status
-```
+# Run full stage gates & view live status
+python3 scripts/rw.py check /path/to/your-paper --stage all
+python3 scripts/rw.py status /path/to/your-paper
 
-Standalone utility scripts:
+# Rolling pre-edit snapshot (keeps last 5) & protected-span diff check
+python3 scripts/rw.py snapshot /path/to/your-paper/chapters/01-intro.md
+python3 scripts/rw.py diff /path/to/your-paper/chapters/01-intro.md
 
-```bash
-# Scan draft (language, citation style, and light/strict profile aware)
-python3 scripts/thesis_scan.py chapters/01-intro.md --lang en --citation-style ieee_numeric --profile light
-
-# Verify zero loss of protected equations, metrics, citations, and locked terms
-python3 scripts/protected_diff.py old.md new.md --lock /path/to/your-paper/.paper/lock-terms.txt
-
-# Resolve [@key] drafting tags into sequential [1], [2]... citations and reference list
-python3 scripts/cite_number.py chapters/01-intro.md --refs /path/to/your-paper/.paper/refs.json --style ieee --out numbered.md --bib refs.md
+# Check multi-chapter citations or freeze [@key] into [1], [2]... + bibliography
+python3 scripts/rw.py cite chapters/01-intro.md --refs /path/to/your-paper/.paper/refs.json --style ieee --out numbered.md --bib refs.md
 
 # Verify candidate references against Crossref, OpenAlex, and Semantic Scholar (add --offline when offline)
-python3 scripts/verify_literature.py /path/to/your-paper/.paper/candidates.json --out /path/to/your-paper/.paper/verified_refs.json
+python3 scripts/rw.py verify-refs /path/to/your-paper/.paper/candidates.json --out /path/to/your-paper/.paper/verified_refs.json
+
+# Run repository integrity check and full unit test suite
+python3 scripts/rw.py test
 ```
 
 Once checks pass, export to your LaTeX template in `latex-templates/` for compilation, or paste clean prose into your institution's `.docx` template (or convert with `pandoc draft.md --reference-doc=template.docx -o draft.docx`) and finish final table-of-contents, header/footer, and cross-reference checks in Word.
@@ -130,14 +142,14 @@ Once checks pass, export to your LaTeX template in `latex-templates/` for compil
 
 ## Sample Figures (Real Outputs)
 
-Data plots are rendered locally via reproducible Python scripts from `figures-python`:
+Data plots are rendered locally via reproducible Python scripts from `figures-and-diagrams`:
 
 <p align="center">
   <img src="img/python-miou-comparison.png" alt="Local Python plot sample: validation mIoU comparison" width="48%">
   <img src="img/python-training-loss-comparison.png" alt="Local Python plot sample: training loss comparison" width="48%">
 </p>
 
-Flowcharts and architecture diagrams use structured prompts from `figures-diagram`:
+Flowcharts and architecture diagrams use editable vector specs or structured prompts from `figures-and-diagrams`:
 
 <p align="center">
   <img src="img/gemini-federated-calibration-diagram.png" alt="Diagram sample: federated calibration pipeline" width="48%">
@@ -159,17 +171,17 @@ Flowcharts and architecture diagrams use structured prompts from `figures-diagra
 ```text
 research-writing-skill/
 ├── SKILL.md / AGENTS.md / CLAUDE.md / GEMINI.md   # Multi-platform entry points
-├── Makefile                                       # Unified gate and test runner
 ├── CHANGELOG.md                                   # Release history
-├── .claude-plugin/  .cursor-plugin/  .codex/  .opencode/  hooks/
-├── skills/                   # Modular skills (routing, kb-grounding, academic-deai, chapters, figures, review)
+├── .claude-plugin/  .cursor-plugin/  .codex/  .opencode/
+├── hooks/                    # Cross-platform conditional hooks (silent outside paper projects)
+├── skills/                   # 10 consolidated lifecycle & specialist skills
 ├── tracks/                   # Chinese and English writing guides + 7 citation styles
 ├── genres/                   # Playbooks for journal/conf, thesis, review, and proposal
 ├── disciplines/              # STEM, Medical, Law, Empirical HSS, and Humanities guides
 ├── templates/project-init/   # Generic <project>/.paper/ starter templates
 ├── references/               # Craft booklets (craft/) and attributed external sources (sources/)
-├── scripts/                  # Stdlib Python gate, scanner, numbering, diff, verification, and KB init tools
-├── tests/                    # 36 automated unit tests (run via `make test`)
+├── scripts/                  # Unified stdlib Python CLI (rw.py), KB audit/digest, scanner, numbering & verification
+├── tests/                    # Automated unit test suite (run via `python3 scripts/rw.py test`)
 ├── regression/cases/         # Cross-disciplinary ZH/EN de-AI regression benchmarks
 ├── latex-templates/          # User-provided LaTeX templates
 └── img/                      # Sample figures and community QR code
@@ -193,5 +205,5 @@ Selected writing rules and reference materials draw on Princeton ZLab (CC-BY-4.0
 
 ## Version
 
-- Version: 5.0.0
-- Updated: 2026-12-21
+- Version: 5.1.0
+- Updated: 2026-12-22

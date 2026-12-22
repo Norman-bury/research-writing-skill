@@ -21,4 +21,4 @@
 | 结果 / 讨论 / 结论 | `yujing-lectures/lecture-05` + `tracks/en/guides/analysis-discussion-guide.md` + `references/craft/results-numbers.md` |
 | 图表设计与冷读 | `zlab-guides/figure-guide-*` + `zlab-guides/examples/` + `references/craft/figures-coldread.md` |
 | 去 AI 味与语体校准 | `skills/academic-deai/SKILL.md` + `references/craft/prose-tells-{zh,en}.md` + `references/craft/rhythm-zh.md` |
-| 文献检索与验真 | `scripts/scholar_search.py` + `scripts/verify_literature.py` + `skills/evidence-driven-writing/SKILL.md` |
+| 文献检索与验真 | `scripts/scholar_search.py` + `scripts/verify_literature.py` + `skills/literature-synthesis/SKILL.md` |

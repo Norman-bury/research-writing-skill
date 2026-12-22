@@ -58,4 +58,4 @@
 
 正式论文正文、完整章节、章节组合稿或最终整合稿需要输出文件时，按 `.paper/meta.json` 中的 `output_target` 或用户明确指定的格式输出本地文件（默认本地 Markdown 章节工作稿，按需导出 LaTeX 或 DOCX）。
 
-论文中的表格和图必须遵守 `../citations/table-figure-guide.md` 与 `skills/figures-python/SKILL.md` / `skills/figures-diagram/SKILL.md` 规范。不得把审校日志、元说明或任务清单混入正式正文文件。
+论文中的表格和图必须遵守 `../citations/table-figure-guide.md` 与 `skills/figures-and-diagrams/SKILL.md` 规范。不得把审校日志、元说明或任务清单混入正式正文文件。

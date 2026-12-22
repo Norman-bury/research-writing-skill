@@ -1,8 +1,8 @@
 {
   "name": "research-writing-assistant",
   "displayName": "科研写作助手 (Research Writing Assistant)",
-  "description": "中英文全学科科研写作助手：支持三维正交路由、strict/light 两档门禁、知识库接地防遗忘与风格提取、分级去 AI 味、Python 图表与 LaTeX/DOCX 交付",
-  "version": "5.0.0",
+  "description": "跨平台全周期科研写作技能体系：全量无截断知识库审计与DOCX/PDF解析、十大模块清晰架构、统一Python CLI与跨平台条件Hook、分级去AI味、矢量图表与LaTeX/DOCX交付",
+  "version": "5.1.0",
   "author": {
     "name": "Norman-bury"
   },

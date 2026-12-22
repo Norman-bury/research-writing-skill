@@ -14,4 +14,4 @@
 
 ## 3. 引用体例与工具协同
 - 中文默认 `gbt7714_numeric`；英文默认 `ieee_numeric`（若目标期刊如地学/生态/NLP 顶会要求作者-年份，则在 `.paper/meta.json` 显式设为 `author_year`）。
-- 配套技能：`skills/experiment-results-planning/SKILL.md`、`skills/figures-python/SKILL.md`、`skills/figures-diagram/SKILL.md`、`skills/latex-output/SKILL.md`。
+- 配套技能：`skills/experiment-and-stats/SKILL.md`、`skills/figures-and-diagrams/SKILL.md`、`skills/manuscript-delivery/SKILL.md`。

@@ -1,4 +1,7 @@
 {
-  "ref01": "作者甲, 作者乙. 示例论文标题[J]. 示例期刊, 2024, 40(1): 1-12.",
+  "ref01": {
+    "bib": "作者甲, 作者乙. 示例论文标题[J]. 示例期刊, 2024, 40(1): 1-12.",
+    "source": "papers/example.pdf"
+  },
   "ref02": "Smith J, Doe A. Example benchmark study on domain methodology[J]. Journal of Example Research, 2023, 18(4): 101-118."
 }

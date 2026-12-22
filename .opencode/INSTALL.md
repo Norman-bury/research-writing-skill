@@ -39,7 +39,7 @@ rm -rf ~/.config/opencode/research-writing-skill
 
 ```
 use skill tool to list skills
-use skill tool to load research-writing/brainstorming-research
+use skill tool to load research-writing/kb-grounding
 ```
 
 ## 更新
@@ -50,7 +50,7 @@ use skill tool to load research-writing/brainstorming-research
 
 ```json
 {
-  "plugin": ["research-writing-assistant@git+https://github.com/Norman-bury/research-writing-skill.git#v5.0.0"]
+  "plugin": ["research-writing-assistant@git+https://github.com/Norman-bury/research-writing-skill.git#v5.1.0"]
 }
 ```
 

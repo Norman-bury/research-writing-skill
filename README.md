@@ -3,7 +3,7 @@
 > 📄 English version: [README_EN.md](README_EN.md) · 📜 更新日志：[CHANGELOG.md](CHANGELOG.md)
 
 把论文写作从一次性聊天，升级为基于自有知识库、门禁可验证的工程化科研协作系统。它不只是一套写论文的SOP，也把写论文最常踩坑的经验整理成了可复用规则，包括去AI化、画出符合审美的科研图像、学术润色、综述写法以及审稿回复。  
-项目面向本科生、硕博研究生与科研人员。初版做的是整篇论文生成，这次v5.0.0对知识库和任务路由做了全面升级，覆盖从单段去AI味、中译英、润色到整篇小论文、多章硕博大论文、独立综述与开题中期的全流程协作。
+项目面向本科生、硕博研究生与科研人员。从初版整篇论文生成演进到v5.1.0，系统完成了知识库全量审计与零依赖资料解析、统一跨平台Python CLI、十大模块瘦身重构与条件式跨平台Hook升级，覆盖从单段去AI味、中译英、润色到整篇小论文、多章硕博大论文、独立综述与开题中期的全流程协作。
 
 ---
 
@@ -22,11 +22,14 @@
 
 ## 这次升级为什么更好用
 
-### 先建知识库卡片，写到后章也不健忘、不串数
+### 先把本地知识库盘全、读透，写到后章也不健忘、不串数
 
-当几十份文献、多版实验表和历史草稿混在目录里时，哪怕模型读得懂单篇材料，上下文一长也容易失忆或拿错旧数。v5.0.0在每个论文项目下统一用`.paper/`维护四张很薄的卡片，把长程记忆从聊天窗口搬进本地文件。
+当几十份文献、多版实验表和历史草稿混在目录里时，哪怕模型读得懂单篇材料，上下文一长也容易失忆或拿错旧数。v5.1.0对知识库脚手架做了彻底补强：
 
-`core-facts.md`严格压在1200字以内，只放研究核心矛盾、核实过的唯一真值数字、锁定术语符号和禁引红线，每次动笔前先读它，口径就不容易漂移。`kb-index.md`负责按章反查本地资料，把文献、实验数据、历史手稿和模板按可信度标成`T1`实测复核、`T2`审定参考、`T3`探索草稿（只看思路不抄数）和`T0`废弃/模拟数据（禁引）；旧稿和新表数字对不上时先在冲突表里裁决，写哪一章只装载哪一章对应的原始文件。每写完一章，顺手往`chapter-memory.md`追加6–10行，记下首次定义的缩写、用过的引文、报过的数字和留给后章的伏笔，下一章动笔前扫一眼就能接上。风格也不再靠空泛形容词去猜，而是从你自己写过且满意的小论文段落或目标期刊样文里挑2–4段放进`voice-profile.md`，让AI贴着你的句长节奏和引文挂法来写，同时加硬隔离条款，只学笔触、绝不把范文里的数字带进新章。
+- **全量无截断扫描+自动降噪**：去掉旧版120个文件的扫描上限，目录再大也不会漏扫后面的章节和文献；超过15张散装图片或数据文件的文件夹会自动折叠成一条目录汇总，不再把索引表撑爆。
+- **覆盖率实时审计（`rw.py audit-kb`）**：随时检查工作区里还有哪些`.md`/`.docx`/`.pdf`/`.xlsx`高信号资料没登记进索引，以及`kb_roots`有没有漏掉新目录，知识库建没建全一眼看清。
+- **零依赖直读本地Word和PDF（`rw.py digest`）**：`.docx`直接用Python标准库解析段落和表格，`.pdf`自动按`pymupdf`→`pypdf`→`pdfplumber`→`pdftotext`→macOS原生`PDFKit`依次降级提取正文，不用折腾复杂环境就能把本地文献和读书笔记喂给AI。
+- **`.paper/`四张薄卡片防遗忘**：`core-facts.md`严格压在1200字以内冻结核心问题、唯一真值数字、锁定术语和禁引红线；`kb-index.md`按`T1`实测复核>`T2`审定参考>`T3`探索草稿>`T0`废弃模拟分层并记录冲突裁决；每写完一章往`chapter-memory.md`追加6–10行接力记忆；`voice-profile.md`直接摘录你满意手稿里的2–4段原段对齐语感，并附硬性事实隔离条款，只学笔触、绝不串数据。
 
 ### 任务路由分开走，不再一套流程硬套所有论文
 
@@ -44,9 +47,15 @@
 
 针对中文论文里最显眼的AI排版痕迹，这套规则把“汉字与英文/缩写之间不加空格、汉字与数字之间不加空格”写进了`thesis_scan.py`的`cjkspace`硬闸（比如写`采用Transformer模型`、`包含1200条事件`、`表3汇报了`，不再夹盘古空格）。遇到两类高危学术口径陷阱也不擅自做主：把百分点差误写成百分比（如82.1%升到91.3%却写提高9.2%），或者没做统计检验却写“显著”，默认绝不替作者篡改原数，而是放进人工复核清单提醒你自己拍板。改完之后由`protected_diff.py`逐字节比对数字、单位、公式、引文键和锁定术语，确认零损伤；在整篇项目里润色时，改动说明和复核清单只追加到`.paper/deai-audit.md`，绝不污染论文正文文件。
 
+### 模块瘦身、统一Python CLI与零噪音跨平台Hook
+
+v5.1.0把之前21个容易互相打架的新旧技能收口为10个边界清晰的模块（总路由、知识库接地、选题规划、逐章起草、文献综合、分级去AI味、实验统计、图表冷读、审校返修、模板交付），清掉了旧版硬编码conda环境名、固定统计软件等历史包袱，并补齐了Word(`.docx`)与LaTeX双交付以及导师批注/审稿意见跨章同步改稿流程。
+
+工具层用纯标准库Python脚本`scripts/rw.py`彻底取代了`Makefile`和零散的`.sh`/`.ps1`脚本，macOS、Linux、Windows和云端沙箱都能直接跑；改稿前支持`rw.py snapshot`自动滚动留存最近5份快照，改完用`rw.py diff`一键校验公式和数字有没有被动过。`hooks/run-hook.cmd`也重写成了真正的三端兼容脚本，非论文项目静默退出、零上下文打扰，只有在检测到`.paper/meta.json`的论文目录里才会注入轻量交接卡并做极速格式快检。
+
 ### 科研绘图、文献验真与排版衔接
 
-数据图优先通过`figures-python`生成本地可复现的Python脚本绘制，改配色和核对数值都很方便；机制图与模型框架图用`figures-diagram`生成结构化提示词再交生图工具绘制，定稿前可以用`coldread_packet.py`只抽图和图题做盲审冷读。文献方面提供`scholar_search.py`多库检索和`verify_literature.py`三源验真（Crossref/OpenAlex/Semantic Scholar，无外网时支持`--offline`结构校验，绝不把未联网的文献标成已核验）；顺序编码制论文在起草期用稳定键`[@key]`，定稿由`cite_number.py`按正文首次出现顺序自动赋号并生成参考文献表，避免增删段落后编号错乱。
+数据图优先通过`figures-and-diagrams`生成本地可复现的Python脚本绘制，架构图和流程图优先采用可编辑矢量方案（SVG/Mermaid/TikZ/Draw.io）或结构化生图提示词，定稿前用`rw.py coldread`只抽图和图题做盲审冷读。文献方面提供`scholar_search.py`多库检索和`rw.py verify-refs`三源验真（Crossref/OpenAlex/Semantic Scholar，无外网支持`--offline`结构校验，绝不伪造已核验状态）；顺序编码制论文起草期用稳定键`[@key]`，多章大论文支持联合顺序校验不误报编号重置，定稿由`rw.py cite`按首次出现顺序自动赋号并生成参考文献表。
 
 ---
 
@@ -91,40 +100,42 @@ git clone https://github.com/Norman-bury/research-writing-skill.git
 
 第一步是把自己的论文资料归拢到一个文件夹里，文献PDF和笔记、实验CSV和源码、之前写过的小论文或开题报告、导师批注、学校模板都可以直接放进去。资料越全，后面写出来的内容越贴合你自己的研究。
 
-第二步是建好`.paper/`记忆和风格卡。可以直接让AI扫描你的论文目录，也可以先运行一行初始化脚本：
+第二步是建好`.paper/`记忆和风格卡，并把本地资料全量盘点清楚。可以直接让AI扫描你的论文目录，也可以先运行统一CLI命令：
 
 ```bash
-python3 scripts/kb_init.py /path/to/your-paper --lang zh --genre thesis --discipline stem --profile light
+# 全量扫描并初始化 .paper/ 四件套（无120文件截断，自动折叠大散图目录）
+python3 scripts/rw.py init /path/to/your-paper --lang zh --genre thesis --discipline stem --profile light
+
+# 检查全库高信号文件覆盖率与漏配目录
+python3 scripts/rw.py audit-kb /path/to/your-paper
+
+# 零依赖提取本地 .docx（含表格）或 .pdf 文本供AI精读
+python3 scripts/rw.py digest /path/to/your-paper/notes.docx
 ```
 
 运行后论文目录下会多出`.paper/`文件夹，并自动把目录里的资料登记进`kb-index.md`。花几分钟和AI核对三件事：把唯一真值数字、核心术语和禁引红线写进`core-facts.md`；把废弃草稿或模拟文件标成`T0`，多版本冲突的数字定好以哪份为准；从自己写过的好段落或目标期刊样文里挑2–4段放进`voice-profile.md`，确认章节大纲后把`meta.json`里的`outline_confirmed`改成`true`。
 
 第三步是逐章起草与记忆接力。每次只推进一章（大论文可以按小节推进）。写之前AI会先读`core-facts.md`、`chapter-memory.md`、`voice-profile.md`以及本章对应的`T1`/`T2`原始资料，再把纯净正文写进`chapters/`（或你指定的目录）。你审阅确认这一章后，AI把本章首现的缩写、符号、引文和实报数字记进`chapter-memory.md`，再进入下一章。
 
-第四步是跑门禁、做去AI味与交付终稿。写完章节或全稿合拢时，用统一门禁检查是否达标（脚本只输出`PASS`、`BLOCKED`、`DRAFT_ONLY`三种状态，不靠口头感觉）：
+第四步是跑门禁、做去AI味与交付终稿。写完章节或全稿合拢时，用统一CLI一键检查是否达标（只输出`PASS`、`BLOCKED`、`DRAFT_ONLY`三种状态，状态落盘到`.paper/state.json`）：
 
 ```bash
-# 阶段门禁（自动读取 .paper/meta.json 的语种、引用体例和 light/strict 档位）
-make -C /path/to/research-writing-skill PROJECT=/path/to/your-paper prepare
-make -C /path/to/research-writing-skill PROJECT=/path/to/your-paper write
-make -C /path/to/research-writing-skill PROJECT=/path/to/your-paper review
-make -C /path/to/research-writing-skill PROJECT=/path/to/your-paper status
-```
+# 一键阶段门禁与状态看板（自动读取 .paper/meta.json 的语种、引用体例和 light/strict 档位）
+python3 scripts/rw.py check /path/to/your-paper --stage all
+python3 scripts/rw.py status /path/to/your-paper
 
-日常也可以按需单跑几个实用脚本：
+# 改稿/去AI味前自动滚动留档（保留最近5份），改后一键校验公式/数字/引文/锁定术语零损伤
+python3 scripts/rw.py snapshot /path/to/your-paper/chapters/01-intro.md
+python3 scripts/rw.py diff /path/to/your-paper/chapters/01-intro.md
 
-```bash
-# 扫描半角标点、中英/中数空格、引文顺序、AI套话与节奏
-python3 scripts/thesis_scan.py chapters/01-intro.md --lang zh --citation-style gbt7714_numeric --profile light
-
-# 去AI味后核验公式、数字、引文键和锁定术语有无变化
-python3 scripts/protected_diff.py old.md new.md --lock /path/to/your-paper/.paper/lock-terms.txt
-
-# 将起草键 [@key] 按首次出现顺序自动编为 [1][2]... 并输出参考文献表
-python3 scripts/cite_number.py chapters/01-intro.md --refs /path/to/your-paper/.paper/refs.json --style gbt7714 --out numbered.md --bib refs.md
+# 多章顺序引文校验或按首次出现冻结为 [1][2]... 并生成参考文献表
+python3 scripts/rw.py cite chapters/01-intro.md --refs /path/to/your-paper/.paper/refs.json --style gbt7714 --out numbered.md --bib refs.md
 
 # 文献三源联网验真（无外网时加 --offline 仅做结构检查）
-python3 scripts/verify_literature.py /path/to/your-paper/.paper/candidates.json --out /path/to/your-paper/.paper/verified_refs.json
+python3 scripts/rw.py verify-refs /path/to/your-paper/.paper/candidates.json --out /path/to/your-paper/.paper/verified_refs.json
+
+# 运行本Skill仓库的静态防污染自检与全量单元测试
+python3 scripts/rw.py test
 ```
 
 全部检查通过后，有LaTeX模板的可以直接导出到`latex-templates/`编译；交Word稿的把干净正文贴进学校`.docx`模板，或用`pandoc draft.md --reference-doc=template.docx -o draft.docx`转换后，在Word里做最后一遍目录域、页眉页脚和交叉引用核对。
@@ -133,14 +144,14 @@ python3 scripts/verify_literature.py /path/to/your-paper/.paper/candidates.json 
 
 ## 图表示例（真实产物）
 
-数据结果图由`figures-python`生成Python脚本在本地绘制，方便调整样式和复核数据：
+数据结果图由`figures-and-diagrams`生成Python脚本在本地绘制，方便调整样式和复核数据：
 
 <p align="center">
   <img src="img/python-miou-comparison.png" alt="本地Python绘图示例：验证集mIoU对比" width="48%">
   <img src="img/python-training-loss-comparison.png" alt="本地Python绘图示例：训练损失对比" width="48%">
 </p>
 
-流程图、模型结构图和机制图由`figures-diagram`生成提示词后交给生图工具绘制：
+流程图、模型结构图和机制图优先由`figures-and-diagrams`输出矢量图或结构化提示词绘制：
 
 <p align="center">
   <img src="img/gemini-federated-calibration-diagram.png" alt="图示示例：联邦校准流程" width="48%">
@@ -162,17 +173,17 @@ python3 scripts/verify_literature.py /path/to/your-paper/.paper/candidates.json 
 ```text
 research-writing-skill/
 ├── SKILL.md / AGENTS.md / CLAUDE.md / GEMINI.md   # 多平台入口
-├── Makefile                                       # 门禁与测试统一入口
 ├── CHANGELOG.md                                   # 完整版本记录
-├── .claude-plugin/  .cursor-plugin/  .codex/  .opencode/  hooks/
-├── skills/                   # 核心技能（路由、知识库接地、去AI味、章节写作、绘图、审校等）
+├── .claude-plugin/  .cursor-plugin/  .codex/  .opencode/
+├── hooks/                    # 三端兼容条件Hook（非论文目录静默退出）
+├── skills/                   # 10个模块化技能（路由、知识库接地、规划、起草、综述、去AI味、实验、绘图、审校、交付）
 ├── tracks/                   # 中英双轨写作与7种引用体例指南
 ├── genres/                   # 小论文/硕博大论文/独立综述/开题中期体裁指南
 ├── disciplines/              # 理工/医学/法学/社科实证/人文思辨学科范式
 ├── templates/project-init/   # <项目>/.paper/通用初始化模板
 ├── references/               # 写作手艺分册(craft/)与外部参考来源(sources/)
-├── scripts/                  # 纯Python标准库门禁、扫描、编号、防损、验真与建库脚本
-├── tests/                    # 36项自动化单元测试(运行 make test 验证)
+├── scripts/                  # 统一纯标准库Python CLI(rw.py)与建库、解析、扫描、编号、防损、验真脚本
+├── tests/                    # 自动化单元测试(运行 python3 scripts/rw.py test 验证)
 ├── regression/cases/         # 中英跨学科去AI味回归用例
 ├── latex-templates/          # 放置学校或期刊LaTeX模板
 └── img/                      # 图表示例与交流群二维码
@@ -196,5 +207,5 @@ QQ群：827924233
 
 ## 版本
 
-- 版本：5.0.0
-- 更新日期：2026-12-21
+- 版本：5.1.0
+- 更新日期：2026-12-22

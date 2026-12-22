@@ -4,6 +4,27 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。
 
+## [5.1.0] - 2026-12-22
+
+### 新增与升级
+- **知识库扫描、审计与解析能力全面升级**：
+  - 修复 `kb_init.py` 原先 `limit=120` 字母截断缺陷，改为全工作区无截断扫描，并自动将超过 15 个同类散装图/数据文件的目录折叠为紧凑目录条目；
+  - 新增 `python3 scripts/rw.py audit-kb <PROJECT>`，支持实时核查全库高信号文件覆盖率（`coverage_pct`）、漏登文件与 `meta.json` 中缺失的 `kb_roots`；
+  - 新增 `python3 scripts/rw.py digest <FILE>`，纯标准库零依赖解析 `.docx`（含段落与表格），并支持 `pymupdf` / `pypdf` / `pdfplumber` / `pdftotext` / macOS `PDFKit` 多后端降级提取 `.pdf` 文本。
+- **统一纯标准库 Python CLI（`scripts/rw.py`）**：
+  - 统一入口（`init` / `audit-kb` / `digest` / `check` / `cite` / `snapshot` / `diff` / `status` / `verify-refs` / `coldread` / `test`）替代 `Makefile` 与 `.sh`/`.ps1` 遗留包装脚本，跨 macOS / Linux / Windows / 沙箱零依赖运行；
+  - 新增改前自动滚动留档快照（`snapshot`，自动保留最近 5 份于 `.paper/snapshots/`）与 `diff` 自动比对最近快照，并将阶段状态统一落盘为 `.paper/state.json`（保留 `scripts/gate.py` 兼容层）。
+- **21 → 10 模块结构瘦身与旧债清理**：
+  - 将原先 21 个存在两代规则重叠的技能收口为 10 个边界清晰的生命周期与专项模块（`using-research-writing`、`kb-grounding`、`research-planning`、`writing-chapters`、`literature-synthesis`、`academic-deai`、`experiment-and-stats`、`figures-and-diagrams`、`peer-review-and-revision`、`manuscript-delivery`）；
+  - 清理旧版残留的单一领域硬编码与环境强约束（如固定 conda 环境名、固定 SPSS 版本），统一五大学科规范至 `disciplines/`，并补齐 `.docx` 模板交付与迭代改稿/审稿返修流程。
+- **跨平台条件 Hook（零噪音）**：
+  - 重写 `hooks/run-hook.cmd` 为 macOS / Linux / Windows 三端 polyglot 脚本，调用 `hooks/rw_hook.py`；
+  - 无 `.paper/meta.json` 的普通目录静默退出 `0`（零上下文污染）；检测到论文项目时在 `SessionStart`（含 `startup|clear|compact`）注入紧凑交接卡，并在 Claude Code `PostToolUse` 对受跟踪章节 `.md` 做极速灾难性格式快检。
+
+### 修复
+- 修复 `thesis_scan.py` 多项边界误报：自动屏蔽 Markdown 表格、引用块、`关键词：` 行与较长多子图中文/英文图注；支持多章有序流 `citeorder` 校验（第 2 章起编号不再误报从 `[1]` 重置）；中文子句气口按英文词加权，避免英文模型名/人名触发憋气误报。
+- 修复 `cite_number.py` 多章联合校验（`--check` 接收多文件）与混合字符串/对象格式 `refs.json` 兼容问题。
+
 ## [5.0.0] - 2026-12-21
 
 ### 新增
