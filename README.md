@@ -175,6 +175,7 @@ QQ群：827924233
 </p>
 
 本仓库的部分写作规范与参考材料借鉴并致谢Princeton ZLab(CC-BY-4.0)、于静老师公开课及社区开源学术写作项目，完整署名与许可见[references/sources/ATTRIBUTION.md](references/sources/ATTRIBUTION.md)。
+我的开源项目已链接认可 LINUX DO 社区
 
 ---
 
